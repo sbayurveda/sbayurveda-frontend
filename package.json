@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "node scripts/generate-sitemap.mjs && vite build && node scripts/prerenderProducts.mjs && node scripts/generateFeed.mjs",
+    "build": "node scripts/generate-sitemap.mjs && vite build && node scripts/prerenderProducts.mjs && node scripts/prerenderPolicies.mjs && node scripts/generateFeed.mjs",
     "sitemap": "node scripts/generate-sitemap.mjs",
     "lint": "oxlint",
     "preview": "vite preview",

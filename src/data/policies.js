@@ -50,26 +50,34 @@ Email: sbayurveda4@gmail.com
 Phone: +91 9350048002`,
   },
   refund: {
-    title: "Return and Refund Policy",
-    content: `We SB Ayurveda, strive to give very best shopping experience with us. In case of any problem or damage or quality issue with the product, we exchange the product. All you need to do is give us a call or email us within 48 hours of delivery.
+    title: "Returns & Refunds",
+    content: `At SB Ayurveda, we want you to have a good shopping experience. If you receive a damaged product or notice a quality issue, contact us within 48 hours of delivery to request an exchange. Tell us the reason for your request by emailing sbayurveda4@gmail.com or calling or messaging us on WhatsApp at +91 9350048002.
 
-You can reach us on sbayurveda4@gmail.com with the reason of the return or call us or WhatsApp: 9350048002
-
-If an item is found damaged or incorrect as per the description on our website, or units are missing as per the ordered quantity, please send a snapshot of the outer packaging and products received to our customer care at sbayurveda4@gmail.com or WhatsApp on +919350048002 within 48 hours of receipt of the product. We will arrange a reverse pickup for the product and then issue a full refund.
+If a product arrives damaged, differs from its description on our website, or is missing from your order, send us photos of the outer packaging and the products you received within 48 hours of delivery. Once your claim is approved, we will arrange a reverse pickup where a return is required and issue a full refund for the affected items.
 
 Mandatory Packet Unboxing Video Requirement
-To ensure transparency and facilitate swift resolution of claims, customers are required to record a packet unboxing video at the time of delivery. This video must clearly show: the unopened package, the process of opening the package, and the contents received. Claims for damaged, missing, or incorrect products will only be accepted if supported by a valid unboxing video. Without this video evidence, no return, replacement, or refund request will be entertained.
+Customers must record a packet unboxing video at the time of delivery. Start recording before opening the packet. The video must clearly show all three of the following:
+• The sealed packet before opening
+• The full process of opening the packet
+• All the items received inside
+We require a valid unboxing video to process a return, replacement, or refund claim for damaged, missing, or incorrect items.
 
-Please note that replacements are subject to the availability of the particular product. Exchange of products will be accepted only if the products are returned in a saleable condition with the tags intact and in their original packaging, in an undamaged condition.
+Exchanges and Replacements
+Replacements depend on product availability. Items returned for exchange must be in saleable condition, undamaged, and in their original packaging with any tags intact.
 
-Refund will be processed within 7 working days subject to product inspection. You may return most new, unopened items within 7 days of delivery for a full refund of the product (shipping cost will be deducted). We'll also pay the return shipping costs if the return is a result of our error (you received an incorrect or defective item, etc.).
+Returns for Non-Defective Items
+If you ordered the wrong item or changed your mind, you may request a return for most new, unopened items within 7 days of delivery. We will refund the product price after deducting the original shipping charge, if any.
+You are responsible for return shipping in these cases. The return shipping fee may vary based on your location and the weight of the parcel.
 
-The customer must pay reverse shipping fees if they choose to return the product for any reason, such as ordering the incorrect item or deciding they no longer need it. These fees may vary based on the customer's location or the product's weight, among other factors. Shipping charges/duties and tax, if any, are non-refundable.
+Refund Processing and Shipping Charges
+We process refunds within 7 working days, subject to inspection of the returned product. SB Ayurveda covers return shipping when the return is due to our error, such as sending an incorrect or defective item.
+Original shipping charges, duties, and taxes, where applicable, are non-refundable.
 
 Contact Us
-Address: Ground Floor, Barara Road, Near Saini Tour & Travels, Babain, Kurukshetra, Haryana – 136156 India
+SB Ayurveda
+Ground Floor, Barara Road, Near Saini Tour & Travels, Babain, Kurukshetra, Haryana – 136156 India
 Email: sbayurveda4@gmail.com
-Phone: +91 9350048002`,
+Phone and WhatsApp: +91 9350048002`,
   },
   "2x-guarantee": {
     title: "2X Refund Guarantee Policy",
