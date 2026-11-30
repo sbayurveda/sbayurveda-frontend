@@ -28,7 +28,7 @@ function matches(haystack, needle) {
 }
 
 function applyFilters(orders, f) {
-  const term = f.search.trim().toLowerCase();
+  const term = f.search.trim().toLowerCase().replace(/^#/, "");
   const min = parseFloat(f.minAmount);
   const max = parseFloat(f.maxAmount);
   const phoneDigits = f.phone.replace(/\D/g, "");
@@ -110,6 +110,16 @@ export default function AdminOrders() {
   const [pageSize, setPageSize] = useState(50);
   const [loadLimit, setLoadLimit] = useState(100);
 
+  // The search box used to filter only the orders already loaded (the latest
+  // 100 by default), so an older order number came back as "no orders". The
+  // term now goes to the server, which searches every order; it waits for a
+  // pause in typing so each keystroke isn't a request.
+  const [remoteSearch, setRemoteSearch] = useState("");
+  useEffect(() => {
+    const id = setTimeout(() => setRemoteSearch(filters.search.trim()), 400);
+    return () => clearTimeout(id);
+  }, [filters.search]);
+
   const [selectedIds, setSelectedIds] = useState(new Set());
   const [detailOrder, setDetailOrder] = useState(null);
   const [exportOpen, setExportOpen] = useState(false);
@@ -138,6 +148,7 @@ export default function AdminOrders() {
           after: filters.dateFrom ? `${filters.dateFrom}T00:00:00` : undefined,
           before: filters.dateTo ? `${filters.dateTo}T23:59:59` : undefined,
           status: filters.status,
+          search: remoteSearch || undefined,
         };
 
         const collected = [];
@@ -182,7 +193,7 @@ export default function AdminOrders() {
         if (!silent) setLoading(false);
       }
     },
-    [filters.dateFrom, filters.dateTo, filters.status, loadLimit, handleAuthError]
+    [filters.dateFrom, filters.dateTo, filters.status, remoteSearch, loadLimit, handleAuthError]
   );
 
   useEffect(() => {
