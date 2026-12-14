@@ -129,9 +129,65 @@ export default function AdminTax() {
             </div>
           </div>
 
+          {s.sales && s.creditNotes && (
+            <div className="lg:col-span-2 bg-white border border-slate-200 rounded-xl">
+              <header className="px-4 py-3 border-b border-slate-100">
+                <h2 className="text-[13.5px] font-semibold">Sales and credit notes</h2>
+                <p className="text-[11px] text-slate-500 mt-0.5">
+                  Kept apart, as they are in the return. A sale counts in the month it was made, a
+                  credit note (refund) in the month the money went back.{" "}
+                  {s.cancelledOrders || 0} cancelled order{s.cancelledOrders === 1 ? "" : "s"} carry no amount.
+                </p>
+              </header>
+              <div className="overflow-x-auto">
+                <table className="w-full text-[12.5px] tabular-nums">
+                  <thead>
+                    <tr className="text-left text-[11px] text-slate-500 border-b border-slate-100">
+                      <th className="px-4 py-2 font-medium"></th>
+                      <th className="px-3 py-2 font-medium text-right">Orders</th>
+                      <th className="px-3 py-2 font-medium text-right">Taxable value</th>
+                      <th className="px-3 py-2 font-medium text-right">CGST</th>
+                      <th className="px-3 py-2 font-medium text-right">SGST</th>
+                      <th className="px-3 py-2 font-medium text-right">IGST</th>
+                      <th className="px-3 py-2 font-medium text-right">Total tax</th>
+                      <th className="px-4 py-2 font-medium text-right">Invoice amount</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {[
+                      { label: "Sales", b: s.sales },
+                      { label: "Credit notes (refunds)", b: s.creditNotes },
+                    ].map(({ label, b }) => (
+                      <tr key={label} className="border-b border-slate-100">
+                        <td className="px-4 py-2 text-slate-700">{label}</td>
+                        <td className="px-3 py-2 text-right">{b.orders}</td>
+                        <td className="px-3 py-2 text-right">{formatMoney(b.taxableValue)}</td>
+                        <td className="px-3 py-2 text-right">{formatMoney(b.cgst)}</td>
+                        <td className="px-3 py-2 text-right">{formatMoney(b.sgst)}</td>
+                        <td className="px-3 py-2 text-right">{formatMoney(b.igst)}</td>
+                        <td className="px-3 py-2 text-right">{formatMoney(b.totalTax)}</td>
+                        <td className="px-4 py-2 text-right">{formatMoney(b.invoiceTotal)}</td>
+                      </tr>
+                    ))}
+                    <tr className="font-semibold text-slate-800">
+                      <td className="px-4 py-2">Net</td>
+                      <td className="px-3 py-2"></td>
+                      <td className="px-3 py-2 text-right">{formatMoney(s.taxableValue)}</td>
+                      <td className="px-3 py-2 text-right">{formatMoney(s.cgst)}</td>
+                      <td className="px-3 py-2 text-right">{formatMoney(s.sgst)}</td>
+                      <td className="px-3 py-2 text-right">{formatMoney(s.igst)}</td>
+                      <td className="px-3 py-2 text-right">{formatMoney(s.totalTax)}</td>
+                      <td className="px-4 py-2 text-right">{formatMoney(s.invoiceTotal)}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
           <div className="bg-white border border-slate-200 rounded-xl">
             <header className="px-4 py-3 border-b border-slate-100">
-              <h2 className="text-[13.5px] font-semibold">What you collected</h2>
+              <h2 className="text-[13.5px] font-semibold">Net, after credit notes</h2>
               <p className="text-[11px] text-slate-500 mt-0.5">Tax is carved out of these amounts, never added on top</p>
             </header>
             <div className="px-4 py-2">
