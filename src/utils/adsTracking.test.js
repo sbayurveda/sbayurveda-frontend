@@ -1,0 +1,44 @@
+import { describe, it, expect, beforeEach } from "vitest";
+import { trackPurchase } from "./adsTracking.js";
+
+function fakeStorage() {
+  const m = new Map();
+  return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) };
+}
+
+describe("trackPurchase", () => {
+  beforeEach(() => { globalThis.localStorage = fakeStorage(); });
+
+  it("sends a purchase event with the order id, amount and INR", () => {
+    const calls = [];
+    const ok = trackPurchase({ orderId: "16200", value: 838, items: [{ name: "A", qty: 2, price: 419 }] }, (...a) => calls.push(a));
+    expect(ok).toBe(true);
+    expect(calls[0][0]).toBe("event");
+    expect(calls[0][1]).toBe("purchase");
+    expect(calls[0][2]).toMatchObject({ transaction_id: "16200", value: 838, currency: "INR" });
+  });
+
+  it("never sends the same order twice", () => {
+    const calls = [];
+    const g = (...a) => calls.push(a);
+    trackPurchase({ orderId: "1", value: 100 }, g);
+    expect(trackPurchase({ orderId: "1", value: 100 }, g)).toBe(false);
+    expect(calls.length).toBe(1);
+  });
+
+  it("does nothing, and does not throw, without a tag or with bad input", () => {
+    expect(trackPurchase({ orderId: "2", value: 100 }, undefined)).toBe(false);
+    expect(trackPurchase({ orderId: "", value: 100 }, () => {})).toBe(false);
+    expect(trackPurchase({ orderId: "3", value: 0 }, () => {})).toBe(false);
+  });
+
+  it("swallows an exception thrown by the tag", () => {
+    expect(trackPurchase({ orderId: "4", value: 100 }, () => { throw new Error("blocked"); })).toBe(false);
+  });
+
+  it("still works when storage is blocked", () => {
+    globalThis.localStorage = { getItem() { throw new Error("no"); }, setItem() { throw new Error("no"); } };
+    const calls = [];
+    expect(trackPurchase({ orderId: "5", value: 100 }, (...a) => calls.push(a))).toBe(true);
+  });
+});

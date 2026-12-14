@@ -22,6 +22,7 @@ import { isBridgeConfigured, createPayment, verifyPayment, placeCodOrder } from 
 import { useSeo } from "../utils/useSeo";
 import { capPhoneInput, cleanPhone } from "../utils/phone";
 import { getAttribution } from "../utils/attribution";
+import { trackPurchase } from "../utils/adsTracking";
 
 const PAYMENT_METHODS = [
   { id: "online", label: "Pay Online — UPI / Card / Netbanking", icon: Smartphone },
@@ -222,6 +223,13 @@ export default function Checkout() {
       clearCart();
     }
 
+    // A real order only: reported to Google Ads after it is confirmed, and
+    // never able to interrupt the confirmation (trackPurchase swallows errors).
+    function finishRealOrder(id, finalOrderTotal) {
+      finishOrder(id, finalOrderTotal);
+      trackPurchase({ orderId: id, value: finalOrderTotal, items: orderItemsForHistory, payment });
+    }
+
     setPlacing(true);
 
     // Until the real payment/order bridge server is deployed, fall back to a
@@ -237,7 +245,7 @@ export default function Checkout() {
     if (payment === "cod") {
       try {
         const result = await placeCodOrder({ items: cartItems, customer, couponCode: appliedCoupon?.code, attribution: getAttribution() });
-        finishOrder(String(result.orderNumber || result.orderId), result.total);
+        finishRealOrder(String(result.orderNumber || result.orderId), result.total);
       } catch (err) {
         toast.error(err.message || "Could not place your order. Please try again.");
       } finally {
@@ -268,7 +276,7 @@ export default function Checkout() {
         handler: async (response) => {
           try {
             const result = await verifyPayment({ ...response, customer, items: cartItems, couponCode: appliedCoupon?.code, attribution: getAttribution() });
-            finishOrder(String(result.orderNumber || result.orderId), result.total);
+            finishRealOrder(String(result.orderNumber || result.orderId), result.total);
           } catch (err) {
             toast.error(err.message || "Payment succeeded but we couldn't record your order. Please contact us.");
           } finally {
