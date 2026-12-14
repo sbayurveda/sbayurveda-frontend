@@ -235,7 +235,11 @@ export default function AdminTax() {
               <li>Cash-on-delivery fees are treated as tax-inclusive at the same rate as the goods on
                   the order, so a ₹36 fee on 5% medicines is ₹34.29 plus ₹1.71 GST. The customer still pays ₹36.</li>
               <li>Haryana addresses are split into CGST and SGST; everywhere else is IGST.</li>
-              <li>Invoice numbers are the WooCommerce order number.</li>
+              <li>Orders from 21 October 2026 carry invoice numbers in the SB series (SB00000001 onward);
+                earlier orders keep the order number they were invoiced under. Cancelled orders still hold
+                their number, so list them as cancelled documents rather than leaving gaps.</li>
+              <li>A refunded order appears twice: its sale in the month it was made, and a credit note in the
+                month the money went back.</li>
               <li>Products with no HSN code recorded are treated as 3004 at 5% — ayurvedic
                   medicaments. Set the code on a product to change its rate.</li>
               <li><b>Check the first month against one you have already filed</b> before relying on this.</li>
