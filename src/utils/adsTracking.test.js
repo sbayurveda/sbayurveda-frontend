@@ -22,8 +22,9 @@ describe("trackPurchase", () => {
     const calls = [];
     const g = (...a) => calls.push(a);
     trackPurchase({ orderId: "1", value: 100 }, g);
+    const afterFirst = calls.length;
     expect(trackPurchase({ orderId: "1", value: 100 }, g)).toBe(false);
-    expect(calls.length).toBe(1);
+    expect(calls.length).toBe(afterFirst);
   });
 
   it("does nothing, and does not throw, without a tag or with bad input", () => {
@@ -40,5 +41,15 @@ describe("trackPurchase", () => {
     globalThis.localStorage = { getItem() { throw new Error("no"); }, setItem() { throw new Error("no"); } };
     const calls = [];
     expect(trackPurchase({ orderId: "5", value: 100 }, (...a) => calls.push(a))).toBe(true);
+  });
+});
+
+describe("Google Ads conversion", () => {
+  beforeEach(() => { globalThis.localStorage = fakeStorage(); });
+  it("sends the Purchase conversion to the right account and label", () => {
+    const calls = [];
+    trackPurchase({ orderId: "9001", value: 500 }, (...a) => calls.push(a));
+    const conv = calls.find((c) => c[1] === "conversion");
+    expect(conv[2]).toMatchObject({ send_to: "AW-18030336066/XFUpCIn8nMQcEMKwxJVD", value: 500, currency: "INR", transaction_id: "9001" });
   });
 });

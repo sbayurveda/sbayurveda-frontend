@@ -14,7 +14,7 @@ export const GOOGLE_ADS_ID = "AW-18030336066";
 // "Tag setup" → "Use Google tag" (the part after the slash in send_to,
 // e.g. AW-18030336066/AbC-D_efG). Until it is filled in, the generic
 // `purchase` event is still sent, but no Google Ads conversion is counted.
-export const PURCHASE_CONVERSION_LABEL = "";
+export const PURCHASE_CONVERSION_LABEL = "XFUpCIn8nMQcEMKwxJVD";
 
 const SENT_KEY = "sba-ads-purchases-sent";
 
