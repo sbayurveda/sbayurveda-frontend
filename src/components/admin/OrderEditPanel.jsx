@@ -192,6 +192,10 @@ export default function OrderEditPanel({ order, onUpdated, onAuthError, onNoteAd
             <Label>Carrier name</Label>
             <select value={carrier} onChange={(e) => applyCarrier(e.target.value)} className={inputCls}>
               <option value="">— none —</option>
+              {/* Shiprocket names the exact service, e.g. "Delhivery Surface". */}
+              {carrier && !CARRIERS.some((c) => c.name === carrier) && (
+                <option value={carrier}>{carrier}</option>
+              )}
               {CARRIERS.map((c) => (
                 <option key={c.id} value={c.name}>
                   {c.name}{c.api === "planned" ? " (API later)" : ""}

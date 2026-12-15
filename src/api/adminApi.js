@@ -341,3 +341,22 @@ export function blockCodPhone(phone, reason) {
 export function unblockCodPhone(phone) {
   return adminSend("/api/admin/cod-rules/unblock", "POST", { phone });
 }
+
+// --- Shiprocket ---------------------------------------------------------------
+
+export function fetchCourierStatus() {
+  return adminGet("/api/admin/courier/status");
+}
+
+export function fetchCourierRates(orderId, parcel) {
+  return adminSend(`/api/admin/orders/${orderId}/courier/rates`, "POST", parcel);
+}
+
+// Spends money from the Shiprocket wallet.
+export function bookCourier(orderId, parcel, courierId) {
+  return adminSend(`/api/admin/orders/${orderId}/courier/book`, "POST", { ...parcel, courierId });
+}
+
+export function fetchCourierLabel(orderId) {
+  return adminSend(`/api/admin/orders/${orderId}/courier/label`, "POST", {});
+}

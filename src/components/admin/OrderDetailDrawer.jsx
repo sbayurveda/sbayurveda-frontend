@@ -4,6 +4,7 @@ import { X, ExternalLink, Loader2, StickyNote } from "lucide-react";
 import { fetchOrderNotes, AdminAuthError } from "../../api/adminApi";
 import { sanitizeDescriptionHtml } from "../../utils/sanitizeHtml";
 import OrderEditPanel from "./OrderEditPanel";
+import ShiprocketPanel from "./ShiprocketPanel";
 import InvoicePanel from "./InvoicePanel";
 import AddressEditor from "./AddressEditor";
 import CustomerHistoryPanel from "./CustomerHistoryPanel";
@@ -44,6 +45,10 @@ function TotalRow({ label, value, strong, negative }) {
 export default function OrderDetailDrawer({ order, onClose, onAuthError, onUpdated }) {
   const [notes, setNotes] = useState(null);
   const [notesError, setNotesError] = useState("");
+  // Bumped when a courier is booked, to re-seed the tracking form below. Left
+  // alone it would still hold the empty fields, and saving would wipe the
+  // tracking number that was just paid for.
+  const [bookings, setBookings] = useState(0);
 
   useEffect(() => {
     if (!order) return;
@@ -111,12 +116,22 @@ export default function OrderDetailDrawer({ order, onClose, onAuthError, onUpdat
               </button>
             </div>
 
+            <ShiprocketPanel
+              key={`shiprocket-${order.id}`}
+              order={order}
+              onAuthError={onAuthError}
+              onBooked={(updated) => {
+                onUpdated(updated);
+                setBookings((n) => n + 1);
+              }}
+            />
+
             <OrderEditPanel
               // Remounting on a different order re-seeds the form for free.
               // Keyed on the id, not the object: the same order comes back as
               // a new object on every save, and remounting then would wipe a
               // half-typed tracking number.
-              key={order.id}
+              key={`${order.id}-${bookings}`}
               order={order}
               onUpdated={onUpdated}
               onAuthError={onAuthError}
