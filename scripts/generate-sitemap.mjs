@@ -4,6 +4,7 @@
 // live API is unreachable at build time, rather than failing the build.
 
 import { writeFileSync } from "fs";
+import { fetchRetry } from "./fetchRetry.mjs";
 
 const WC_BASE = "https://old.sbayurveda.com/wp-json/wc/store/v1";
 const SITE_URL = "https://sbayurveda.com";
@@ -46,7 +47,7 @@ async function fetchAllProductSlugs() {
   let page = 1;
   let totalPages = 1;
   do {
-    const res = await fetch(
+    const res = await fetchRetry(
       `${WC_BASE}/products?per_page=${PAGE_SIZE}&page=${page}&_fields=slug,is_purchasable,prices,images`
     );
     if (!res.ok) break;
@@ -63,7 +64,7 @@ async function fetchAllProductSlugs() {
 }
 
 async function fetchBrandSlugs() {
-  const res = await fetch(`${WC_BASE}/products/brands?per_page=100`);
+  const res = await fetchRetry(`${WC_BASE}/products/brands?per_page=100`);
   if (!res.ok) return [];
   const data = await res.json();
   return data.map((b) => b.slug || slugify(b.name)).filter(Boolean);

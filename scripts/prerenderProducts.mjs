@@ -24,6 +24,7 @@
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "fs";
 import { dirname, join } from "path";
 import { fileURLToPath } from "url";
+import { fetchRetry } from "./fetchRetry.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const DIST = join(HERE, "..", "dist");
@@ -201,7 +202,7 @@ export async function fetchAllProducts() {
   let page = 1;
   let totalPages = 1;
   do {
-    const res = await fetch(
+    const res = await fetchRetry(
       `${WC_BASE}/products?per_page=${PAGE_SIZE}&page=${page}`
       + "&_fields=slug,name,description,short_description,prices,images,sku,brands,is_in_stock,is_purchasable",
     );
