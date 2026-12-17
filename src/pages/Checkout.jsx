@@ -278,7 +278,7 @@ export default function Checkout() {
     if (!form.name.trim()) return "Please enter your name";
     if (!/^(0091|0|\+91)?\d{10}$/.test(form.phone)) return "Please enter a valid 10-digit phone number";
     if (account.on && otherAccount && !signedInPhone && !/^(0091|0|\+91)?[6-9]\d{9}$/.test(accountPhone)) {
-      return "Please enter a valid 10-digit account number, or use the same number for both";
+      return "Please enter your own 10-digit mobile number, or use the same number for both";
     }
     if (!/^\S+@\S+\.\S+$/.test(form.email)) return "Please enter a valid email address";
     if (!/^\d{6}$/.test(form.pincode)) return "Please enter a valid 6-digit pincode";
@@ -514,8 +514,8 @@ export default function Checkout() {
                 <input
                   value={form.phone}
                   onChange={(e) => updateField("phone", capPhoneInput(e.target.value))}
-                  placeholder={account.on ? "Mobile Number *" : "10-digit Phone Number *"}
-                  aria-label="Mobile number"
+                  placeholder={!account.on ? "10-digit Phone Number *" : otherAccount && !signedInPhone ? "Receiver's Mobile Number *" : "Mobile Number *"}
+                  aria-label={otherAccount && !signedInPhone ? "Receiver's mobile number" : "Mobile number"}
                   inputMode="numeric"
                   className="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ayur-green/30"
                 />
@@ -524,15 +524,15 @@ export default function Checkout() {
                     {signedInPhone
                       ? "The courier will call this number."
                       : otherAccount
-                        ? "The courier will call this number. Your account uses the one below."
+                        ? "The courier will call this number for delivery."
                         : "Your account will be created using this number. The courier will call it too."}
                   </p>
                 )}
                 {account.on && !signedInPhone && !otherAccount && (
                   <p className="text-xs text-gray-500 mt-1">
-                    Want your account on a different number?{" "}
+                    Ordering for someone else?{" "}
                     <button type="button" onClick={() => setOtherAccount(true)} className="font-semibold text-ayur-green">
-                      Add account number
+                      Add your own number too
                     </button>
                   </p>
                 )}
@@ -542,14 +542,14 @@ export default function Checkout() {
                   <input
                     value={accountPhone}
                     onChange={(e) => setAccountPhone(capPhoneInput(e.target.value))}
-                    placeholder="Account Number *"
-                    aria-label="Account number"
+                    placeholder="Your Mobile Number *"
+                    aria-label="Your mobile number"
                     inputMode="numeric"
                     autoFocus
                     className="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ayur-green/30"
                   />
                   <p className="text-xs text-gray-500 mt-1">
-                    We'll send your OTP and order updates here. The courier won't call this number.{" "}
+                    We'll send your OTP and order updates here, and you can sign in with it. The courier won't call this number.{" "}
                     <button type="button" onClick={() => setOtherAccount(false)} className="font-semibold text-ayur-green">
                       Use the same number for both
                     </button>
