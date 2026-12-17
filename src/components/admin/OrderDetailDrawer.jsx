@@ -5,6 +5,7 @@ import { fetchOrderNotes, AdminAuthError } from "../../api/adminApi";
 import { sanitizeDescriptionHtml } from "../../utils/sanitizeHtml";
 import OrderEditPanel from "./OrderEditPanel";
 import ShiprocketPanel from "./ShiprocketPanel";
+import SmsPanel from "./SmsPanel";
 import InvoicePanel from "./InvoicePanel";
 import AddressEditor from "./AddressEditor";
 import CustomerHistoryPanel from "./CustomerHistoryPanel";
@@ -102,6 +103,11 @@ export default function OrderDetailDrawer({ order, onClose, onAuthError, onUpdat
                       ⚠ Needs review
                     </span>
                   )}
+                  {order.phoneVerified === "no" && (
+                    <span className="px-2 py-0.5 rounded-full border text-[11px] font-bold bg-amber-50 text-amber-800 border-amber-300">
+                      Phone not verified
+                    </span>
+                  )}
                 </div>
                 {order.needsReview && (
                   <p className="mt-2 text-[11px] text-red-700 bg-red-50 border border-red-200 rounded-lg px-2.5 py-1.5 leading-relaxed">
@@ -125,6 +131,8 @@ export default function OrderDetailDrawer({ order, onClose, onAuthError, onUpdat
                 setBookings((n) => n + 1);
               }}
             />
+
+            <SmsPanel key={`sms-${order.id}`} order={order} onUpdated={onUpdated} onAuthError={onAuthError} />
 
             <OrderEditPanel
               // Remounting on a different order re-seeds the form for free.

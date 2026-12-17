@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ShieldCheck,
@@ -18,7 +18,8 @@ import { useCart } from "../context/useCart";
 import { detectCurrentLocation } from "../utils/geolocation";
 import { getDeliveryEstimate, DELIVERY_ZONES, zoneForState } from "../utils/pincode";
 import { fetchCodRules, isPhoneBlocked } from "../api/codRules";
-import { isBridgeConfigured, createPayment, verifyPayment, placeCodOrder } from "../api/checkoutBridge";
+import { isBridgeConfigured, createPayment, verifyPayment, placeCodOrder, requestCodOtp } from "../api/checkoutBridge";
+import CodOtpDialog from "../components/CodOtpDialog";
 import { useSeo } from "../utils/useSeo";
 import { capPhoneInput, cleanPhone } from "../utils/phone";
 import { getAttribution } from "../utils/attribution";
@@ -83,6 +84,11 @@ export default function Checkout() {
   const [orderId, setOrderId] = useState(null);
   const [orderTotal, setOrderTotal] = useState(null);
   const [orderPayment, setOrderPayment] = useState(null);
+  // Set while a COD customer is being asked for the code we texted them.
+  const [otpStep, setOtpStep] = useState(null);
+  // So closing that box and pressing Place Order again doesn't cost another SMS.
+  const lastOtp = useRef(null);
+  const closeOtp = useCallback(() => setOtpStep(null), []);
 
   const [codConfig, setCodConfig] = useState(COD_FALLBACK);
   const [phoneBlocked, setPhoneBlocked] = useState(false);
@@ -243,9 +249,21 @@ export default function Checkout() {
     }
 
     if (payment === "cod") {
-      try {
-        const result = await placeCodOrder({ items: cartItems, customer, couponCode: appliedCoupon?.code, attribution: getAttribution() });
+      const submit = async (otp) => {
+        const result = await placeCodOrder({ items: cartItems, customer, couponCode: appliedCoupon?.code, attribution: getAttribution(), otp });
+        setOtpStep(null);
         finishRealOrder(String(result.orderNumber || result.orderId), result.total);
+      };
+      try {
+        // The SMS states the amount, so a changed cart needs a new code.
+        const same = lastOtp.current?.total === finalTotal ? lastOtp.current.id : undefined;
+        const otp = await requestCodOtp({ items: cartItems, couponCode: appliedCoupon?.code, phone: customer.phone, id: same });
+        if (otp.required) {
+          lastOtp.current = { id: otp.id, total: finalTotal };
+          setOtpStep({ otp, phone: customer.phone, submit });
+        } else {
+          await submit();
+        }
       } catch (err) {
         toast.error(err.message || "Could not place your order. Please try again.");
       } finally {
@@ -338,6 +356,24 @@ export default function Checkout() {
   return (
     <div className="container-px max-w-6xl mx-auto py-8">
       <h1 className="text-2xl font-bold text-gray-800 mb-6">Secure Checkout</h1>
+
+      {otpStep && (
+        <CodOtpDialog
+          phone={otpStep.phone}
+          otp={otpStep.otp}
+          onClose={closeOtp}
+          onSubmit={(answer) => otpStep.submit(
+            answer.skip && otpStep.otp.unsent ? undefined : { id: otpStep.otp.id, ...answer }
+          )}
+          onResend={async () => {
+            const otp = await requestCodOtp({ id: otpStep.otp.id, phone: otpStep.phone });
+            // Nothing could be sent, so let them finish without a code.
+            const next = otp.required ? otp : { ...otpStep.otp, resendIn: 0, canSkip: true, unsent: true };
+            setOtpStep((step) => step && { ...step, otp: next });
+            return next;
+          }}
+        />
+      )}
 
       <div className="grid lg:grid-cols-[1fr_380px] gap-8">
         <form onSubmit={placeOrder} className="space-y-6 order-2 lg:order-none">

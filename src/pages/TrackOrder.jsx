@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { UserCircle, ShoppingBag, ExternalLink, Printer, X, Loader2, ChevronDown } from "lucide-react";
 import { useStore } from "../context/store";
 import { isBridgeConfigured, getOrderStatus } from "../api/checkoutBridge";
@@ -199,7 +199,13 @@ function MyOrdersPanel() {
   const [expandedId, setExpandedId] = useState(null);
   const [invoiceOrder, setInvoiceOrder] = useState(null);
   const [syncing, setSyncing] = useState(isBridgeConfigured());
-  const [showTrackById, setShowTrackById] = useState(false);
+  // Someone arriving from the "shipped" SMS gets the form open and filled in,
+  // unless this device already lists that order.
+  const [params] = useSearchParams();
+  const [showTrackById, setShowTrackById] = useState(() => {
+    const wanted = params.get("order");
+    return Boolean(wanted) && !orders.some((o) => String(o.id) === wanted);
+  });
 
   useEffect(() => {
     if (!isBridgeConfigured() || orders.length === 0) {
@@ -376,7 +382,9 @@ function MyOrdersPanel() {
 }
 
 function TrackByIdPanel() {
-  const [orderId, setOrderId] = useState("");
+  // The link in our "shipped" SMS carries the order number.
+  const [params] = useSearchParams();
+  const [orderId, setOrderId] = useState(() => (params.get("order") || "").replace(/\D/g, "").slice(0, 10));
   const [contact, setContact] = useState("");
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);

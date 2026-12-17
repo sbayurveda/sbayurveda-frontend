@@ -342,6 +342,24 @@ export function unblockCodPhone(phone) {
   return adminSend("/api/admin/cod-rules/unblock", "POST", { phone });
 }
 
+// --- SMS ----------------------------------------------------------------------
+
+export function fetchSmsStatus() {
+  return adminGet("/api/admin/sms/status");
+}
+
+export function fetchServerIp() {
+  return adminGet("/api/admin/sms/server-ip");
+}
+
+export function sendTestSms(phone) {
+  return adminSend("/api/admin/sms/test", "POST", { phone });
+}
+
+export function sendDelayedSms(orderId, days) {
+  return adminSend(`/api/admin/orders/${orderId}/sms/delayed`, "POST", { days });
+}
+
 // --- Shiprocket ---------------------------------------------------------------
 
 export function fetchCourierStatus() {

@@ -44,6 +44,25 @@ export function verifyPayment(payload) {
   return postJson("/api/verify-payment", payload);
 }
 
+// Asks the server to text a code before a COD order. `required: false` means
+// place the order without one, and that is also the answer to every failure:
+// a broken SMS service must never cost a sale. The server marks such an order
+// as not verified.
+export async function requestCodOtp(payload) {
+  try {
+    const res = await fetch(`${API_BASE}/api/cod-otp`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout?.(25000),
+    });
+    const data = await res.json();
+    return res.ok && data.required ? data : { required: false };
+  } catch {
+    return { required: false };
+  }
+}
+
 export function placeCodOrder(payload) {
   return postJson("/api/cod-order", payload);
 }
