@@ -5,6 +5,7 @@ import { useStore } from "../context/store";
 import { isBridgeConfigured, getOrderStatus } from "../api/checkoutBridge";
 import { siteInfo } from "../data/siteInfo";
 import { useSeo } from "../utils/useSeo";
+import PayLinkResult from "../components/PayLinkResult";
 
 // Real WooCommerce order statuses — not a fictional shipping-carrier
 // progress bar, since we only ever know what WooCommerce itself reports.
@@ -473,6 +474,7 @@ export default function TrackOrder() {
         </div>
       </div>
 
+      <PayLinkResult />
       <MyOrdersPanel />
     </div>
   );

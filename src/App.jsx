@@ -28,6 +28,7 @@ const AdminOrders = lazy(() => import("./pages/AdminOrders"));
 const AdminProducts = lazy(() => import("./pages/AdminProducts"));
 const AdminSales = lazy(() => import("./pages/AdminSales"));
 const AdminCustomers = lazy(() => import("./pages/AdminCustomers"));
+const AdminCampaigns = lazy(() => import("./pages/AdminCampaigns"));
 const AdminCreatives = lazy(() => import("./pages/AdminCreatives"));
 const AdminTaxonomy = lazy(() => import("./pages/AdminTaxonomy"));
 const AdminTax = lazy(() => import("./pages/AdminTax"));
@@ -128,6 +129,20 @@ function App() {
               }
             >
               <AdminCustomers />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/admin/campaigns"
+          element={
+            <Suspense
+              fallback={
+                <div className="min-h-screen flex items-center justify-center bg-slate-100 text-sm text-slate-500">
+                  Loading admin…
+                </div>
+              }
+            >
+              <AdminCampaigns />
             </Suspense>
           }
         />

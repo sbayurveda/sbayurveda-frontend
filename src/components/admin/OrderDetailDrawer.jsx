@@ -6,6 +6,7 @@ import { sanitizeDescriptionHtml } from "../../utils/sanitizeHtml";
 import OrderEditPanel from "./OrderEditPanel";
 import ShiprocketPanel from "./ShiprocketPanel";
 import SmsPanel from "./SmsPanel";
+import PayLinkPanel from "./PayLinkPanel";
 import InvoicePanel from "./InvoicePanel";
 import AddressEditor from "./AddressEditor";
 import CustomerHistoryPanel from "./CustomerHistoryPanel";
@@ -103,6 +104,11 @@ export default function OrderDetailDrawer({ order, onClose, onAuthError, onUpdat
                       ⚠ Needs review
                     </span>
                   )}
+                  {order.payIssue?.paymentId && !order.payIssue.resolved && (
+                    <span className="px-2 py-0.5 rounded-full border text-[11px] font-bold bg-red-50 text-red-700 border-red-300">
+                      ⚠ Check payment
+                    </span>
+                  )}
                   {order.phoneVerified === "no" && (
                     <span className="px-2 py-0.5 rounded-full border text-[11px] font-bold bg-amber-50 text-amber-800 border-amber-300">
                       Phone not verified
@@ -131,6 +137,8 @@ export default function OrderDetailDrawer({ order, onClose, onAuthError, onUpdat
                 setBookings((n) => n + 1);
               }}
             />
+
+            <PayLinkPanel key={`pay-${order.id}`} order={order} onUpdated={onUpdated} onAuthError={onAuthError} />
 
             <SmsPanel key={`sms-${order.id}`} order={order} onUpdated={onUpdated} onAuthError={onAuthError} />
 

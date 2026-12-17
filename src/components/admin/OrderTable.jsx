@@ -137,6 +137,11 @@ export default function OrderTable({ orders, selectedIds, onToggle, onToggleAll,
                           ⚠ Needs review
                         </span>
                       )}
+                      {order.payIssue?.paymentId && !order.payIssue.resolved && (
+                        <span className="inline-block px-2 py-0.5 rounded-full border text-[11px] font-bold whitespace-nowrap bg-red-50 text-red-700 border-red-300">
+                          ⚠ Check payment
+                        </span>
+                      )}
                       {order.phoneVerified === "no" && (
                         <span className="inline-block px-2 py-0.5 rounded-full border text-[11px] font-bold whitespace-nowrap bg-amber-50 text-amber-800 border-amber-300">
                           Phone not verified

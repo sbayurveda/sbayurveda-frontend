@@ -378,3 +378,21 @@ export function bookCourier(orderId, parcel, courierId) {
 export function fetchCourierLabel(orderId) {
   return adminSend(`/api/admin/orders/${orderId}/courier/label`, "POST", {});
 }
+
+// --- Paying a COD order online ------------------------------------------------
+
+export function fetchPayLinkStatus() {
+  return adminGet("/api/admin/pay-links/status");
+}
+
+export function fetchPayLinkReport({ from, to }) {
+  return adminGet(`/api/admin/pay-links/report?from=${from}&to=${to}`);
+}
+
+export function createPayLink(orderId) {
+  return adminSend(`/api/admin/orders/${orderId}/pay-link`, "POST", {});
+}
+
+export function resolvePayIssue(orderId) {
+  return adminSend(`/api/admin/orders/${orderId}/pay-link/resolved`, "POST", {});
+}

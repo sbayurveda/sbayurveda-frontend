@@ -74,3 +74,19 @@ export function placeCodOrder(payload) {
 export function getOrderStatus(orderId, contact) {
   return getJson(`/api/order/${encodeURIComponent(orderId)}?contact=${encodeURIComponent(contact)}`);
 }
+
+// The offer to pay a COD order online. Null means there is nothing to offer,
+// which is also the answer to any failure: the order is placed either way.
+export async function getPayLink(orderId, phone) {
+  try {
+    const offer = await postJson(`/api/order/${encodeURIComponent(orderId)}/pay-link`, { phone });
+    return offer.available && /^https:\/\//.test(offer.url) ? offer : null;
+  } catch {
+    return null;
+  }
+}
+
+// Asks the server to check with Razorpay whether a link has been paid.
+export function confirmPayLink(id) {
+  return postJson("/api/pay-link/confirm", { id });
+}

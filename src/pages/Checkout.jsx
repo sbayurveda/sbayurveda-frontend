@@ -20,6 +20,7 @@ import { getDeliveryEstimate, DELIVERY_ZONES, zoneForState } from "../utils/pinc
 import { fetchCodRules, isPhoneBlocked } from "../api/codRules";
 import { isBridgeConfigured, createPayment, verifyPayment, placeCodOrder, requestCodOtp } from "../api/checkoutBridge";
 import CodOtpDialog from "../components/CodOtpDialog";
+import PayOnlineOffer from "../components/PayOnlineOffer";
 import { useSeo } from "../utils/useSeo";
 import { capPhoneInput, cleanPhone } from "../utils/phone";
 import { getAttribution } from "../utils/attribution";
@@ -202,6 +203,12 @@ export default function Checkout() {
     return null;
   }
 
+  // The confirmation is much shorter than the form, so without this a phone is
+  // left looking at the footer, with the good news out of sight above.
+  useEffect(() => {
+    if (orderId) window.scrollTo(0, 0);
+  }, [orderId]);
+
   async function placeOrder(e) {
     e.preventDefault();
     const error = validate();
@@ -337,6 +344,9 @@ export default function Checkout() {
           Payment: {orderPayment === "cod" ? "Cash on Delivery" : orderPayment?.toUpperCase()} ·
           Total: ₹{orderTotal}
         </p>
+        {orderPayment === "cod" && isBridgeConfigured() && (
+          <PayOnlineOffer orderId={orderId} phone={cleanPhone(form.phone)} />
+        )}
         <p className="text-sm text-gray-500 mb-8">
           We've sent an order confirmation to your email. Our team will dispatch it today —
           expect delivery within 2-4 business days.
