@@ -139,6 +139,12 @@ export const PRODUCT_TYPES = [
 
 export const SHIPPING_SERVICES = ["STANDARD", "EXPRESS SHIPPING"];
 
+// Who the courier rings. Only an order placed for someone else has its own
+// delivery number; otherwise it is the billing one, as it always was.
+function courierPhone({ deliveryPhone, billing: b = {}, shipping: s = {} }) {
+  return tenDigitPhone(deliveryPhone ? s.phone || deliveryPhone : b.phone || s.phone);
+}
+
 // Rows the courier will reject outright, surfaced before the file is built so
 // they can be fixed in WooCommerce rather than discovered at upload time.
 export function validateOrdersForPickup(orders) {
@@ -148,7 +154,7 @@ export function validateOrdersForPickup(orders) {
     const b = order.billing || {};
     const issues = [];
     if (!normaliseState(s.state || b.state)) issues.push("unrecognised state");
-    if (tenDigitPhone(b.phone || s.phone).length !== 10) issues.push("phone isn't 10 digits");
+    if (courierPhone(order).length !== 10) issues.push("phone isn't 10 digits");
     if (!(s.postcode || b.postcode)) issues.push("no pincode");
     if (!(s.address_1 || b.address_1)) issues.push("no address");
     // The address is spread across Line 1 / Line 2 / Landmark, each capped at
@@ -243,7 +249,7 @@ function rowValues(order, opts) {
     normaliseState(s.state || b.state),             // G  State
     s.postcode || b.postcode || "",                 // H  Postal Code
     b.email || "",                                  // I  Email Address
-    tenDigitPhone(b.phone || s.phone),              // J  Phone Number
+    courierPhone(order),              // J  Phone Number
     productDescription(order),                      // K  Product Description
     pkg.productType,                                // L  Product Type
     Number(pkg.lengthCm),                           // M  Length (cm)

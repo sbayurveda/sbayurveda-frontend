@@ -12,6 +12,7 @@ import {
   PackageSearch,
 } from "lucide-react";
 import { useStore } from "../context/store";
+import { useAccount } from "../context/accountStore";
 import { useCatalogStore } from "../context/catalogStore";
 import { searchProducts } from "../utils/searchProducts";
 import { healthConcerns } from "../data/categories";
@@ -28,6 +29,9 @@ export default function Header() {
 
   const cartCount = useStore((s) => s.getCartCount());
   const wishlist = useStore((s) => s.wishlist);
+  const { account, showButton, load: loadAccount } = useAccount();
+  useEffect(() => { loadAccount(); }, [loadAccount]);
+
   const openCart = useStore((s) => s.openCart);
   const catalogProducts = useCatalogStore((s) => s.products);
 
@@ -142,12 +146,14 @@ export default function Header() {
           >
             <Tag size={15} /> Offers
           </Link>
-          <Link
-            to="/track-order"
-            className="flex items-center gap-1.5 text-xs font-semibold text-ayur-green px-2 py-2 hover:underline"
-          >
-            <PackageSearch size={15} /> Track My Order
-          </Link>
+          {!showButton && (
+            <Link
+              to="/track-order"
+              className="flex items-center gap-1.5 text-xs font-semibold text-ayur-green px-2 py-2 hover:underline"
+            >
+              <PackageSearch size={15} /> Track My Order
+            </Link>
+          )}
         </div>
 
         {/* Icons */}
@@ -176,7 +182,14 @@ export default function Header() {
               </span>
             )}
           </button>
-          <Link
+          {showButton ? (
+            <Link
+              to="/account"
+              className="flex items-center gap-1 text-xs font-semibold text-ayur-green bg-ayur-cream px-2.5 py-2 rounded-full hover:bg-amber-100 whitespace-nowrap"
+            >
+              <UserCircle size={18} /> {account.signedIn ? "My Account" : "Sign in"}
+            </Link>
+          ) : <Link
             to="/track-order"
             className="lg:hidden flex items-center gap-1 text-xs font-semibold text-ayur-green bg-ayur-cream px-2.5 py-2 rounded-full hover:bg-amber-100"
             aria-label="Track My Order"
@@ -185,7 +198,7 @@ export default function Header() {
             {/* Below ~360px the label is what pushes this row past the screen
                 edge. The icon and its aria-label still say what it does. */}
             <span className="max-[359px]:hidden">Track My Order</span>
-          </Link>
+          </Link>}
           <button
             className="md:hidden p-2 rounded-full hover:bg-gray-100"
             onClick={() => setMobileMenuOpen((v) => !v)}
@@ -275,6 +288,16 @@ export default function Header() {
       {mobileMenuOpen && (
         <div className="md:hidden border-t border-gray-100 bg-white px-4 py-3 space-y-3">
           <nav className="flex flex-col text-sm font-medium text-gray-700 divide-y divide-gray-50">
+            {showButton && (
+              <>
+                <Link to="/account" onClick={() => setMobileMenuOpen(false)} className="py-2.5 flex items-center gap-2 hover:text-ayur-green">
+                  <UserCircle size={17} className="text-ayur-green" /> {account.signedIn ? "My Account" : "Sign in / My Account"}
+                </Link>
+                <Link to="/track-order" onClick={() => setMobileMenuOpen(false)} className="py-2.5 flex items-center gap-2 hover:text-ayur-green">
+                  <PackageSearch size={17} className="text-ayur-green" /> Track My Order
+                </Link>
+              </>
+            )}
             <Link to="/" onClick={() => setMobileMenuOpen(false)} className="py-2.5 hover:text-ayur-green">
               Home
             </Link>
@@ -284,9 +307,11 @@ export default function Header() {
             <Link to="/offers" onClick={() => setMobileMenuOpen(false)} className="py-2.5 hover:text-ayur-green">
               Today's Offers
             </Link>
-            <Link to="/track-order" onClick={() => setMobileMenuOpen(false)} className="py-2.5 hover:text-ayur-green">
-              Track My Order
-            </Link>
+            {!showButton && (
+              <Link to="/track-order" onClick={() => setMobileMenuOpen(false)} className="py-2.5 hover:text-ayur-green">
+                Track My Order
+              </Link>
+            )}
             <Link to="/policy/contact" onClick={() => setMobileMenuOpen(false)} className="py-2.5 hover:text-ayur-green">
               Contact Us
             </Link>
@@ -315,7 +340,7 @@ export default function Header() {
               ))}
             </div>
           </div>
-          <div className="flex gap-2 pt-1">
+          {!showButton && <div className="flex gap-2 pt-1">
             <Link
               to="/track-order"
               onClick={() => setMobileMenuOpen(false)}
@@ -323,7 +348,7 @@ export default function Header() {
             >
               <UserCircle size={15} /> Account
             </Link>
-          </div>
+          </div>}
         </div>
       )}
 

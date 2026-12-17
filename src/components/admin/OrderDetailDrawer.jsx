@@ -158,6 +158,7 @@ export default function OrderDetailDrawer({ order, onClose, onAuthError, onUpdat
               <Row label="Name" value={customerName(order)} />
               <Row label="Email" value={order.billing?.email} />
               <Row label="Phone" value={order.billing?.phone} />
+              {order.deliveryPhone && <Row label="Courier calls" value={order.shipping?.phone || order.deliveryPhone} />}
             </Section>
 
             <Section title="Billing address">

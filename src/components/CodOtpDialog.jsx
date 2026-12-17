@@ -8,8 +8,9 @@ import { Loader2, Smartphone, X } from "lucide-react";
  * arrive without anyone being told, so after a second one the customer may
  * place the order without it; the shop then sees it as not verified.
  */
-export default function CodOtpDialog({ phone, otp, onSubmit, onResend, onClose }) {
+export default function CodOtpDialog({ phone, otp, offerSignIn, onSubmit, onResend, onClose }) {
   const [code, setCode] = useState("");
+  const [keep, setKeep] = useState(true);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [wait, setWait] = useState(otp.resendIn);
@@ -41,7 +42,7 @@ export default function CodOtpDialog({ phone, otp, onSubmit, onResend, onClose }
 
   const submit = (e) => {
     e.preventDefault();
-    if (code.length === 6) run("code", () => onSubmit({ code }));
+    if (code.length === 6) run("code", () => onSubmit({ code, ...(offerSignIn ? { keep } : {}) }));
   };
   const resend = () => run("resend", async () => {
     const next = await onResend();
@@ -66,7 +67,7 @@ export default function CodOtpDialog({ phone, otp, onSubmit, onResend, onClose }
         <p className="text-sm text-gray-500 mb-4">
           Enter the 6-digit code we sent by SMS to <span className="font-semibold text-gray-700">{phone}</span>.{" "}
           <button type="button" onClick={onClose} disabled={Boolean(busy)} className="text-ayur-green font-semibold">
-            Change number
+            Wrong number? Change it
           </button>
         </p>
 
@@ -80,6 +81,12 @@ export default function CodOtpDialog({ phone, otp, onSubmit, onResend, onClose }
           placeholder="••••••"
           className="w-full border border-gray-200 rounded-lg px-3 py-3 text-center text-xl tracking-[0.4em] font-semibold focus:outline-none focus:ring-2 focus:ring-ayur-green/30"
         />
+        {offerSignIn && (
+          <label className="flex items-center gap-2 text-sm text-gray-600 mt-3 cursor-pointer">
+            <input type="checkbox" checked={keep} onChange={(e) => setKeep(e.target.checked)} className="w-4 h-4 accent-ayur-green" />
+            Keep me signed in on this phone
+          </label>
+        )}
         {error && <p role="alert" className="text-sm text-red-600 mt-2">{error}</p>}
 
         <button

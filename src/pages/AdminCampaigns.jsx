@@ -151,7 +151,7 @@ export default function AdminCampaigns() {
               ))}
             </Card>
           )}
-          <p className="text-[11px] text-slate-400">SMS sent counts the messages handed to Razorpay. Razorpay does not report here whether each one reached the phone.</p>
+          <p className="text-[11px] text-slate-400">SMS sent counts the messages handed to the SMS service. It does not show whether each one reached the phone.</p>
         </div>
       )}
     </AdminShell>

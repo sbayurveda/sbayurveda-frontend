@@ -15,6 +15,7 @@ import {
 import toast from "react-hot-toast";
 import { useStore } from "../context/store";
 import { useCart } from "../context/useCart";
+import { useAccount } from "../context/accountStore";
 import { detectCurrentLocation } from "../utils/geolocation";
 import { getDeliveryEstimate, DELIVERY_ZONES, zoneForState } from "../utils/pincode";
 import { fetchCodRules, isPhoneBlocked } from "../api/codRules";
@@ -51,6 +52,60 @@ const INDIAN_STATES = [
   "Dadra and Nagar Haveli and Daman and Diu", "Lakshadweep",
 ];
 
+// Shown above the form once signed in: who as, and the addresses used before.
+function SignedInBar({ account, current, onPick, onSignOut }) {
+  return (
+    <div className="bg-ayur-cream/60 rounded-xl p-3 mb-4 text-sm">
+      <p className="text-gray-600">
+        Signed in as <span className="font-semibold text-gray-800 break-all">{account.phoneProved ? account.phone : account.email}</span>.{" "}
+        <button type="button" onClick={onSignOut} className="font-semibold text-ayur-green">Not you? Sign out</button>
+      </p>
+      {account.addresses.length > 0 && (
+        <div className="flex flex-wrap gap-2 mt-2">
+          {account.addresses.map((a) => {
+            const chosen = a.name === current.name && a.phone === current.phone && a.flatBuilding === current.flatBuilding && a.pincode === current.pincode;
+            return (
+              <button
+                key={`${a.name}|${a.phone}|${a.flatBuilding}|${a.pincode}`}
+                type="button"
+                aria-pressed={chosen}
+                onClick={() => onPick(a)}
+                className={`text-left text-xs rounded-lg border px-3 py-2 bg-white ${chosen ? "border-ayur-green text-ayur-green-dark" : "border-gray-200 text-gray-600"}`}
+              >
+                <span className="block font-semibold">{a.name}</span>
+                {a.flatBuilding}, {a.city} {a.pincode}
+              </button>
+            );
+          })}
+          <button
+            type="button"
+            onClick={() => onPick({ name: "", phone: "", pincode: "", flatBuilding: "", area: "", city: "", state: "" })}
+            className="text-xs font-semibold text-ayur-green rounded-lg border border-dashed border-ayur-green/40 px-3 py-2"
+          >
+            + New address
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function WhatHappensNext({ placed, cod, total, account }) {
+  const different = placed.buyerPhone !== placed.deliveryPhone;
+  return (
+    <div className="bg-white border border-gray-100 rounded-2xl p-5 mb-6 text-left text-sm text-gray-600 space-y-2 max-w-md mx-auto">
+      <p>The courier will call <span className="font-semibold text-gray-800">{placed.deliveryPhone}</span>.</p>
+      <p>Order updates go to <span className="font-semibold text-gray-800">{placed.buyerPhone}</span>.</p>
+      {cod && different && <p>Please tell them to keep <span className="font-semibold text-gray-800">₹{total}</span> ready.</p>}
+      <p>
+        {account.signedIn
+          ? <>You can see this order any time in <Link to="/account" className="font-semibold text-ayur-green">My Account</Link>.</>
+          : <>To see this order on any phone, open <Link to="/account" className="font-semibold text-ayur-green">My Account</Link> and sign in with {placed.buyerPhone}.</>}
+      </p>
+    </div>
+  );
+}
+
 export default function Checkout() {
   useSeo({ title: "Secure Checkout", path: "/checkout", noindex: true });
 
@@ -77,6 +132,37 @@ export default function Checkout() {
     city: "",
     state: "",
   });
+  const { account, load: loadAccount, leave: signOut } = useAccount();
+  // The buyer's own number, when the parcel goes to someone else. Signed in by
+  // phone, that number is already known and never asked for.
+  const [otherAccount, setOtherAccount] = useState(false);
+  const [accountPhone, setAccountPhone] = useState("");
+  const [placed, setPlaced] = useState(null); // { deliveryPhone, buyerPhone, email }
+  const filledFromAccount = useRef(false);
+  const signedInPhone = account.signedIn && account.phoneProved ? account.phone : "";
+  const typedAccountPhone = account.on && otherAccount ? cleanPhone(accountPhone) : "";
+  const deliveryPhone = cleanPhone(form.phone);
+  const buyerPhone = signedInPhone || typedAccountPhone || deliveryPhone;
+  const forSomeoneElse = buyerPhone.length === 10 && deliveryPhone.length === 10 && buyerPhone !== deliveryPhone;
+
+  useEffect(() => { loadAccount(); }, [loadAccount]);
+
+  const pickAddress = useCallback((a) => {
+    const { phone, ...rest } = a;
+    setForm((f) => ({ ...f, landmark: "", ...rest, phone }));
+  }, []);
+
+  // Their last address, once, and never over something already typed.
+  useEffect(() => {
+    if (!account.signedIn || filledFromAccount.current) return;
+    filledFromAccount.current = true;
+    setForm((f) => {
+      const untouched = !f.name && !f.phone && !f.flatBuilding && !f.pincode;
+      const start = untouched ? account.addresses[0] || { phone: account.phone } : {};
+      return { ...f, ...start, email: f.email || account.email };
+    });
+  }, [account]);
+
   const [payment, setPayment] = useState("online");
   const [placing, setPlacing] = useState(false);
   const [detectingLocation, setDetectingLocation] = useState(false);
@@ -139,15 +225,12 @@ export default function Checkout() {
   // Asked once a full number is typed, so the option is gone before the
   // customer reaches the payment section rather than disappearing under them.
   // Nothing is shown either way — a refused number is told nothing.
-  async function handlePhoneChange(value) {
-    updateField("phone", value);
-    const digits = String(value).replace(/\D/g, "");
-    if (digits.length < 10) {
-      setPhoneBlocked(false);
-      return;
-    }
-    setPhoneBlocked(await isPhoneBlocked(digits.slice(-10)));
-  }
+  useEffect(() => {
+    const numbers = [...new Set([deliveryPhone, buyerPhone])].filter((p) => p.length === 10);
+    let cancelled = false;
+    Promise.all(numbers.map(isPhoneBlocked)).then((r) => { if (!cancelled) setPhoneBlocked(r.some(Boolean)); });
+    return () => { cancelled = true; };
+  }, [deliveryPhone, buyerPhone]);
 
   async function handlePincodeChange(value) {
     const pincode = value.replace(/\D/g, "").slice(0, 6);
@@ -194,6 +277,9 @@ export default function Checkout() {
   function validate() {
     if (!form.name.trim()) return "Please enter your name";
     if (!/^(0091|0|\+91)?\d{10}$/.test(form.phone)) return "Please enter a valid 10-digit phone number";
+    if (account.on && otherAccount && !signedInPhone && !/^(0091|0|\+91)?[6-9]\d{9}$/.test(accountPhone)) {
+      return "Please enter a valid 10-digit account number, or use the same number for both";
+    }
     if (!/^\S+@\S+\.\S+$/.test(form.email)) return "Please enter a valid email address";
     if (!/^\d{6}$/.test(form.pincode)) return "Please enter a valid 6-digit pincode";
     if (!form.flatBuilding.trim()) return "Please enter your flat/house/building";
@@ -221,6 +307,7 @@ export default function Checkout() {
       name: form.name, phone: cleanPhone(form.phone), email: form.email, pincode: form.pincode,
       flatBuilding: form.flatBuilding, area: form.area, landmark: form.landmark,
       city: form.city, state: form.state,
+      ...(forSomeoneElse ? { accountPhone: buyerPhone } : {}),
     };
     const cartItems = items.map((i) => ({ id: i.id, qty: i.qty }));
     const orderItemsForHistory = items.map((i) => ({ name: i.name, qty: i.qty, price: i.price }));
@@ -233,6 +320,7 @@ export default function Checkout() {
       setOrderId(id);
       setOrderTotal(finalOrderTotal);
       setOrderPayment(payment);
+      setPlaced({ deliveryPhone, buyerPhone, email: form.email });
       clearCart();
     }
 
@@ -259,15 +347,16 @@ export default function Checkout() {
       const submit = async (otp) => {
         const result = await placeCodOrder({ items: cartItems, customer, couponCode: appliedCoupon?.code, attribution: getAttribution(), otp });
         setOtpStep(null);
+        if (result.signedIn) loadAccount();
         finishRealOrder(String(result.orderNumber || result.orderId), result.total);
       };
       try {
         // The SMS states the amount, so a changed cart needs a new code.
         const same = lastOtp.current?.total === finalTotal ? lastOtp.current.id : undefined;
-        const otp = await requestCodOtp({ items: cartItems, couponCode: appliedCoupon?.code, phone: customer.phone, id: same });
+        const otp = await requestCodOtp({ items: cartItems, couponCode: appliedCoupon?.code, phone: buyerPhone, ...(forSomeoneElse ? { deliveryPhone } : {}), id: same });
         if (otp.required) {
           lastOtp.current = { id: otp.id, total: finalTotal };
-          setOtpStep({ otp, phone: customer.phone, submit });
+          setOtpStep({ otp, phone: buyerPhone, submit });
         } else {
           await submit();
         }
@@ -296,7 +385,7 @@ export default function Checkout() {
         name: "SB Ayurveda",
         description: "Order Payment",
         order_id: pay.razorpayOrderId,
-        prefill: { name: form.name, email: form.email, contact: cleanPhone(form.phone) },
+        prefill: { name: form.name, email: form.email, contact: buyerPhone },
         theme: { color: "#005F33" },
         handler: async (response) => {
           try {
@@ -345,13 +434,19 @@ export default function Checkout() {
           Total: ₹{orderTotal}
         </p>
         {orderPayment === "cod" && isBridgeConfigured() && (
-          <PayOnlineOffer orderId={orderId} phone={cleanPhone(form.phone)} />
+          <PayOnlineOffer orderId={orderId} phone={placed.buyerPhone} />
         )}
+        {account.on && <WhatHappensNext placed={placed} cod={orderPayment === "cod"} total={orderTotal} account={account} />}
         <p className="text-sm text-gray-500 mb-8">
           We've sent an order confirmation to your email. Our team will dispatch it today —
           expect delivery within 2-4 business days.
         </p>
-        <Link to="/" className="btn-primary px-6 py-3 text-sm">
+        {account.on && (
+          <Link to={`/track-order?order=${encodeURIComponent(orderId)}`} className="btn-primary px-6 py-3 text-sm inline-block">
+            Track this order
+          </Link>
+        )}
+        <Link to="/" className={account.on ? "block mt-4 text-sm font-semibold text-ayur-green" : "btn-primary px-6 py-3 text-sm"}>
           Continue Shopping
         </Link>
       </div>
@@ -371,6 +466,7 @@ export default function Checkout() {
         <CodOtpDialog
           phone={otpStep.phone}
           otp={otpStep.otp}
+          offerSignIn={account.on && !account.signedIn}
           onClose={closeOtp}
           onSubmit={(answer) => otpStep.submit(
             answer.skip && otpStep.otp.unsent ? undefined : { id: otpStep.otp.id, ...answer }
@@ -404,6 +500,9 @@ export default function Checkout() {
                 {detectingLocation ? "Detecting..." : "Use My Current Location"}
               </button>
             </div>
+            {account.signedIn && (
+              <SignedInBar account={account} current={form} onPick={pickAddress} onSignOut={signOut} />
+            )}
             <div className="grid sm:grid-cols-2 gap-3">
               <input
                 value={form.name}
@@ -411,20 +510,72 @@ export default function Checkout() {
                 placeholder="Full Name *"
                 className="border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ayur-green/30 sm:col-span-2"
               />
-              <input
-                value={form.phone}
-                onChange={(e) => handlePhoneChange(capPhoneInput(e.target.value))}
-                placeholder="10-digit Phone Number *"
-                inputMode="numeric"
-                className="border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ayur-green/30"
-              />
-              <input
-                type="email"
-                value={form.email}
-                onChange={(e) => updateField("email", e.target.value)}
-                placeholder="Email Address *"
-                className="border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ayur-green/30"
-              />
+              <div>
+                <input
+                  value={form.phone}
+                  onChange={(e) => updateField("phone", capPhoneInput(e.target.value))}
+                  placeholder={account.on ? "Mobile Number *" : "10-digit Phone Number *"}
+                  aria-label="Mobile number"
+                  inputMode="numeric"
+                  className="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ayur-green/30"
+                />
+                {account.on && (
+                  <p className="text-xs text-gray-500 mt-1">
+                    {signedInPhone
+                      ? "The courier will call this number."
+                      : otherAccount
+                        ? "The courier will call this number. Your account uses the one below."
+                        : "Your account will be created using this number. The courier will call it too."}
+                  </p>
+                )}
+                {account.on && !signedInPhone && !otherAccount && (
+                  <p className="text-xs text-gray-500 mt-1">
+                    Want your account on a different number?{" "}
+                    <button type="button" onClick={() => setOtherAccount(true)} className="font-semibold text-ayur-green">
+                      Add account number
+                    </button>
+                  </p>
+                )}
+              </div>
+              {account.on && !signedInPhone && otherAccount && (
+                <div>
+                  <input
+                    value={accountPhone}
+                    onChange={(e) => setAccountPhone(capPhoneInput(e.target.value))}
+                    placeholder="Account Number *"
+                    aria-label="Account number"
+                    inputMode="numeric"
+                    autoFocus
+                    className="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ayur-green/30"
+                  />
+                  <p className="text-xs text-gray-500 mt-1">
+                    We'll send your OTP and order updates here. The courier won't call this number.{" "}
+                    <button type="button" onClick={() => setOtherAccount(false)} className="font-semibold text-ayur-green">
+                      Use the same number for both
+                    </button>
+                  </p>
+                </div>
+              )}
+              <div className={otherAccount && !signedInPhone ? "sm:col-span-2" : ""}>
+                <input
+                  type="email"
+                  value={form.email}
+                  onChange={(e) => updateField("email", e.target.value)}
+                  placeholder="Email Address *"
+                  aria-label="Email address"
+                  className="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ayur-green/30"
+                />
+                {account.on && (
+                  <p className="text-xs text-gray-500 mt-1">
+                    For your order confirmation{account.emailOn ? ", and you can sign in with it too" : ""}.
+                  </p>
+                )}
+              </div>
+              {account.on && forSomeoneElse && payment === "cod" && (
+                <p className="sm:col-span-2 text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+                  Ordering for someone else? Please tell them to keep ₹{finalTotal} ready for the courier.
+                </p>
+              )}
               <div className="sm:col-span-2">
                 <input
                   value={form.pincode}
@@ -474,7 +625,7 @@ export default function Checkout() {
               <select
                 value={form.state}
                 onChange={(e) => updateField("state", e.target.value)}
-                className="border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ayur-green/30 bg-white text-gray-700"
+                className="border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ayur-green/30 bg-white text-gray-700 min-w-0"
               >
                 <option value="">Choose a state *</option>
                 {INDIAN_STATES.map((s) => (
@@ -561,7 +712,7 @@ export default function Checkout() {
             {placing ? "Placing Order..." : `PLACE ORDER — ₹${finalTotal}`}
           </button>
 
-          <div className="flex items-center justify-center gap-4 text-xs text-gray-500 pt-2">
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-gray-500 pt-2">
             <span className="flex items-center gap-1"><Lock size={13} /> SSL Secured</span>
             <span className="flex items-center gap-1"><ShieldCheck size={13} /> Razorpay Protected</span>
             <span className="flex items-center gap-1"><Truck size={13} /> 100% Money Back</span>

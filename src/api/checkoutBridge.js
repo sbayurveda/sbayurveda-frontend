@@ -10,14 +10,20 @@ export function isBridgeConfigured() {
   return Boolean(API_BASE);
 }
 
+// Cookies go along only once the server has said it offers sign-in. A browser
+// blocks such a request outright if the server isn't expecting it, and that
+// would include placing an order.
+let withCookie = false;
+
 async function postJson(path, body) {
   const res = await fetch(`${API_BASE}${path}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
+    ...(withCookie ? { credentials: "include" } : {}),
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || "Something went wrong. Please try again.");
+  if (!res.ok) throw Object.assign(new Error(data.error || "Something went wrong. Please try again."), { status: res.status });
   return data;
 }
 
@@ -90,3 +96,26 @@ export async function getPayLink(orderId, phone) {
 export function confirmPayLink(id) {
   return postJson("/api/pay-link/confirm", { id });
 }
+
+// Turns the code in our SMS link into the payment page, if it can still be paid.
+export function openPayLink(p) {
+  return postJson("/api/pay-link/open", { p });
+}
+
+// The signed-in customer, or null when sign-in isn't offered or can't be reached.
+export async function getAccount() {
+  if (!API_BASE) return null;
+  try {
+    const res = await fetch(`${API_BASE}/api/account`, { credentials: "include" });
+    const data = await res.json();
+    withCookie = Boolean(res.ok && data.on);
+    return withCookie ? data : null;
+  } catch {
+    return null;
+  }
+}
+
+export const sendLoginCode = (to) => postJson("/api/account/otp", { to });
+export const verifyLoginCode = (payload) => postJson("/api/account/verify", payload);
+export const claimOrder = (orderNumber) => postJson("/api/account/claim", { orderNumber });
+export const signOut = () => postJson("/api/account/logout", {});

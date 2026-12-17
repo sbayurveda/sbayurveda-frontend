@@ -19,6 +19,7 @@ import Wishlist from "./pages/Wishlist";
 import Offers from "./pages/Offers";
 import Checkout from "./pages/Checkout";
 import PolicyPage from "./pages/PolicyPage";
+import Account from "./pages/Account";
 import TrackOrder from "./pages/TrackOrder";
 import NotFound from "./pages/NotFound";
 
@@ -52,6 +53,7 @@ function StorefrontLayout() {
           <Route path="/wishlist" element={<Wishlist />} />
           <Route path="/offers" element={<Offers />} />
           <Route path="/checkout" element={<Checkout />} />
+          <Route path="/account" element={<Account />} />
           <Route path="/track-order" element={<TrackOrder />} />
           <Route path="/policy/:policyId" element={<PolicyPage />} />
           <Route path="*" element={<NotFound />} />
