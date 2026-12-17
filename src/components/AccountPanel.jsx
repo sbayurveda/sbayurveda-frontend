@@ -5,7 +5,6 @@ import { useStore } from "../context/store";
 import { useAccount } from "../context/accountStore";
 import { useCatalogStore } from "../context/catalogStore";
 import { siteInfo } from "../data/siteInfo";
-import ClaimOrder from "./ClaimOrder";
 import OrdersTable, { whatsappLink } from "./OrdersTable";
 
 // Everything a signed-in customer has: orders first, as that is what they came for.
@@ -32,10 +31,9 @@ export default function AccountPanel({ openId }) {
         Signed in as <span className="font-semibold text-gray-800 break-all">{account.phoneProved ? account.phone : account.email}</span>.{" "}
         <button onClick={() => leave().catch((err) => toast.error(err.message))} className="font-semibold text-ayur-green">Sign out</button>
       </p>
-      <ClaimOrder />
       {account.orders.length > 0 ? (
         <OrdersTable key={opened?.id} orders={orders} onReorder={reorder} cards openId={opened?.id} />
-      ) : account.unlinked === 0 && (
+      ) : (
         <div className="bg-white border border-gray-100 rounded-2xl p-10 shadow-card text-center">
           <ShoppingBag size={40} className="mx-auto text-gray-300 mb-3" />
           <p className="text-gray-500 mb-4">

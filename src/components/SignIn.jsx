@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { Loader2, Smartphone } from "lucide-react";
-import { useStore } from "../context/store";
 import { useAccount } from "../context/accountStore";
 import { sendLoginCode, verifyLoginCode } from "../api/checkoutBridge";
 
@@ -11,7 +10,6 @@ const inputCls =
 // register: the account is whatever orders belong to what they prove is theirs.
 export default function SignIn() {
   const { account, setAccount } = useAccount();
-  const deviceOrders = useStore((s) => s.orders);
   const [to, setTo] = useState("");
   const [sent, setSent] = useState(null); // { id, via, to }
   const [code, setCode] = useState("");
@@ -45,8 +43,7 @@ export default function SignIn() {
     setCode("");
   });
   const verify = () => run("verify", async () => {
-    // Orders placed in this browser, so their numbers need not be typed.
-    setAccount(await verifyLoginCode({ id: sent.id, code, orders: deviceOrders.slice(0, 5).map((o) => o.id) }));
+    setAccount(await verifyLoginCode({ id: sent.id, code }));
   });
   const startAgain = () => {
     setSent(null);

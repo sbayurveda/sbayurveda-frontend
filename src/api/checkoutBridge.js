@@ -117,5 +117,4 @@ export async function getAccount() {
 
 export const sendLoginCode = (to) => postJson("/api/account/otp", { to });
 export const verifyLoginCode = (payload) => postJson("/api/account/verify", payload);
-export const claimOrder = (orderNumber) => postJson("/api/account/claim", { orderNumber });
 export const signOut = () => postJson("/api/account/logout", {});
