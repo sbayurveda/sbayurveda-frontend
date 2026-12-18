@@ -7,6 +7,7 @@ import { useAccount } from "../context/accountStore";
 import { useSeo } from "../utils/useSeo";
 import PayLinkResult from "../components/PayLinkResult";
 import PayLinkOpen from "../components/PayLinkOpen";
+import BasketLinkOpen from "../components/BasketLinkOpen";
 import SignIn from "../components/SignIn";
 import AccountPanel from "../components/AccountPanel";
 import OrdersTable, { statusMeta } from "../components/OrdersTable";
@@ -225,6 +226,7 @@ export default function TrackOrder() {
         </div>
       </div>
 
+      <BasketLinkOpen />
       <PayLinkOpen />
       <PayLinkResult />
       {!account.on ? (

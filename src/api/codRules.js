@@ -25,6 +25,7 @@ export async function fetchCodRules() {
       maxOrderValue: Number(d.maxOrderValue ?? FALLBACK.maxOrderValue),
       fee: Number(d.fee ?? FALLBACK.fee),
       blockedProductIds: Array.isArray(d.blockedProductIds) ? d.blockedProductIds.map(Number) : [],
+      reminder: d.reminder === true,
     };
   } catch {
     return FALLBACK;

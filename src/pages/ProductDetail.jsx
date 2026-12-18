@@ -14,6 +14,7 @@ import {
   Loader2,
 } from "lucide-react";
 import toast from "react-hot-toast";
+import BoughtTogether from "../components/BoughtTogether";
 import { useCatalogStore } from "../context/catalogStore";
 import { useStore } from "../context/store";
 import ProductCard from "../components/ProductCard";
@@ -316,6 +317,8 @@ export default function ProductDetail() {
           ))}
         </div>
       </div>
+
+      <BoughtTogether product={product} />
 
       {related.length > 0 && (
         <div className="mt-12">

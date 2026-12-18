@@ -118,3 +118,26 @@ export async function getAccount() {
 export const sendLoginCode = (to) => postJson("/api/account/otp", { to });
 export const verifyLoginCode = (payload) => postJson("/api/account/verify", payload);
 export const signOut = () => postJson("/api/account/logout", {});
+
+// A mobile number typed at checkout, with the basket, so the server can send
+// one reminder if the order isn't finished. Never waits and never fails loudly.
+export function reportCheckout(phone, items) {
+  if (!API_BASE) return;
+  fetch(`${API_BASE}/api/checkout-started`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ phone, items: items.map((i) => ({ id: i.id, qty: i.qty })) }),
+    keepalive: true,
+  }).catch(() => {});
+}
+
+// Product id -> ids of products often in the same order. Asked once per visit.
+let together = null;
+export function getBoughtTogether() {
+  if (!API_BASE) return Promise.resolve({});
+  together ??= fetch(`${API_BASE}/api/bought-together`)
+    .then((res) => (res.ok ? res.json() : {}))
+    .then((d) => d.together || {})
+    .catch(() => { together = null; return {}; });
+  return together;
+}

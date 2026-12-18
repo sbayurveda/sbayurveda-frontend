@@ -19,7 +19,7 @@ import { useAccount } from "../context/accountStore";
 import { detectCurrentLocation } from "../utils/geolocation";
 import { getDeliveryEstimate, DELIVERY_ZONES, zoneForState } from "../utils/pincode";
 import { fetchCodRules, isPhoneBlocked } from "../api/codRules";
-import { isBridgeConfigured, createPayment, verifyPayment, placeCodOrder, requestCodOtp } from "../api/checkoutBridge";
+import { isBridgeConfigured, createPayment, verifyPayment, placeCodOrder, requestCodOtp, reportCheckout } from "../api/checkoutBridge";
 import CodOtpDialog from "../components/CodOtpDialog";
 import PayOnlineOffer from "../components/PayOnlineOffer";
 import { useSeo } from "../utils/useSeo";
@@ -213,6 +213,15 @@ export default function Checkout() {
           : null;
 
   const codAllowed = !codRefusal && !phoneBlocked;
+
+  // Once a full number is typed, the server is told about the basket, so one
+  // reminder can go out if the order isn't finished. Once per number per visit.
+  const reportedPhone = useRef("");
+  useEffect(() => {
+    if (!codConfig.reminder || buyerPhone.length !== 10 || items.length === 0 || reportedPhone.current === buyerPhone) return;
+    const t = setTimeout(() => { reportedPhone.current = buyerPhone; reportCheckout(buyerPhone, items); }, 1500);
+    return () => clearTimeout(t);
+  }, [codConfig.reminder, buyerPhone, items]);
   const paymentMethods = codAllowed
     ? PAYMENT_METHODS
     : PAYMENT_METHODS.filter((m) => m.id !== "cod");
@@ -702,12 +711,15 @@ export default function Checkout() {
                   {m.id === "cod" && (
                     <span className="text-xs text-amber-600 font-medium">+₹{codFee} fee</span>
                   )}
+                  {m.id !== "cod" && codAllowed && codFee > 0 && (
+                    <span className="text-xs font-semibold text-green-700 bg-green-50 px-2 py-0.5 rounded-full">Save ₹{codFee}</span>
+                  )}
                 </label>
               ))}
             </div>
             {payment === "cod" && (
               <p className="text-xs text-gray-500 mt-2">
-                💡 Pay online to avoid COD charges and enjoy faster processing.
+                💡 Pay online and save ₹{codFee}: no COD fee, and faster processing.
               </p>
             )}
           </div>
@@ -719,6 +731,9 @@ export default function Checkout() {
           >
             {placing ? "Placing Order..." : `PLACE ORDER — ₹${finalTotal}`}
           </button>
+          {codConfig.reminder && (
+            <p className="text-[11px] text-gray-400 text-center -mt-1">If you don't finish your order, we may send one SMS reminder.</p>
+          )}
 
           <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-gray-500 pt-2">
             <span className="flex items-center gap-1"><Lock size={13} /> SSL Secured</span>
