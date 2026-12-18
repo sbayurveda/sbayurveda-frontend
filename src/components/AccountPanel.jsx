@@ -1,11 +1,11 @@
 import { Link } from "react-router-dom";
-import { ShoppingBag, MapPin, MessageCircle, Phone } from "lucide-react";
+import { ShoppingBag, MapPin, Phone } from "lucide-react";
 import toast from "react-hot-toast";
 import { useStore } from "../context/store";
 import { useAccount } from "../context/accountStore";
 import { useCatalogStore } from "../context/catalogStore";
 import { siteInfo } from "../data/siteInfo";
-import OrdersTable, { whatsappLink } from "./OrdersTable";
+import OrdersTable from "./OrdersTable";
 
 // Everything a signed-in customer has: orders first, as that is what they came for.
 export default function AccountPanel({ openId }) {
@@ -61,9 +61,6 @@ export default function AccountPanel({ openId }) {
         <section className="bg-white border border-gray-100 rounded-2xl p-5 shadow-card h-fit">
           <h2 className="font-semibold text-gray-800 mb-3">Need help?</h2>
           <div className="flex flex-wrap gap-2">
-            <a href={whatsappLink()} target="_blank" rel="noreferrer" className="btn-primary px-4 py-2 text-sm flex items-center gap-2">
-              <MessageCircle size={16} /> WhatsApp us
-            </a>
             <a href={siteInfo.phoneHref} className="flex items-center gap-2 text-sm font-semibold text-ayur-green bg-ayur-cream px-4 py-2 rounded-lg">
               <Phone size={15} /> Call {siteInfo.phone}
             </a>

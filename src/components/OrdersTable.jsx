@@ -3,11 +3,6 @@ import { ExternalLink, Printer, X, Loader2 } from "lucide-react";
 import { siteInfo } from "../data/siteInfo";
 import OrderStages, { hasStages } from "./OrderStages";
 
-export function whatsappLink(orderId) {
-  const text = orderId ? `Hello, I need help with my order #${orderId}.` : "Hello, I need help with my order.";
-  return `https://wa.me/${siteInfo.whatsappNumber}?text=${encodeURIComponent(text)}`;
-}
-
 // Real WooCommerce order statuses — not a fictional shipping-carrier
 // progress bar, since we only ever know what WooCommerce itself reports.
 const STATUS_META = {
@@ -231,16 +226,6 @@ export default function OrdersTable({ orders, syncing, onReorder, cards, openId 
         >
           Buy again
         </button>
-      )}
-      {cards && (
-        <a
-          href={whatsappLink(o.id)}
-          target="_blank"
-          rel="noreferrer"
-          className="text-xs font-semibold text-gray-600 bg-gray-50 px-3 py-1.5 rounded-full hover:bg-gray-100"
-        >
-          Help
-        </a>
       )}
     </div>
   );
