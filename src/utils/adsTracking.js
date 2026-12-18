@@ -1,4 +1,4 @@
-// Google Ads purchase tracking.
+// Google Ads purchase tracking, and shop events for Google Analytics.
 //
 // The Google tag itself is loaded in index.html, so every page (including the
 // prerendered product and policy pages built from it) carries it. This file
@@ -9,6 +9,7 @@
 // confirmation still shows, so every call is wrapped and failures are ignored.
 
 export const GOOGLE_ADS_ID = "AW-18030336066";
+export const ANALYTICS_ID = "G-5XL03BG0C7";
 
 // The conversion label from Google Ads → Goals → Conversions → Purchase →
 // "Tag setup" → "Use Google tag" (the part after the slash in send_to,
@@ -65,6 +66,37 @@ export function trackPurchase({ orderId, value, items = [], payment } = {}, gtag
       });
     }
     markSent(id);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// Shop steps for Google Analytics, for information only: Google Ads does not
+// count them as results. Like everything here, a failure is ignored.
+const asItem = (p, qty) => ({
+  item_id: String(p.id ?? ""),
+  item_name: p.name,
+  item_brand: p.brand || undefined,
+  price: Number(p.price) || 0,
+  quantity: Number(qty) || 1,
+});
+
+export function trackAddToCart(product, qty = 1, gtag = globalThis.window?.gtag) {
+  try {
+    if (typeof gtag !== "function" || !product) return false;
+    const item = asItem(product, qty);
+    gtag("event", "add_to_cart", { send_to: ANALYTICS_ID, currency: "INR", value: item.price * item.quantity, items: [item] });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function trackBeginCheckout(items = [], value, gtag = globalThis.window?.gtag) {
+  try {
+    if (typeof gtag !== "function" || items.length === 0) return false;
+    gtag("event", "begin_checkout", { send_to: ANALYTICS_ID, currency: "INR", value: Number(value) || 0, items: items.map((i) => asItem(i, i.qty)) });
     return true;
   } catch {
     return false;

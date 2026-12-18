@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { trackPurchase } from "./adsTracking.js";
+import { trackAddToCart, trackBeginCheckout, trackPurchase } from "./adsTracking.js";
 
 function fakeStorage() {
   const m = new Map();
@@ -51,5 +51,27 @@ describe("Google Ads conversion", () => {
     trackPurchase({ orderId: "9001", value: 500 }, (...a) => calls.push(a));
     const conv = calls.find((c) => c[1] === "conversion");
     expect(conv[2]).toMatchObject({ send_to: "AW-18030336066/XFUpCIn8nMQcEMKwxJVD", value: 500, currency: "INR", transaction_id: "9001" });
+  });
+});
+
+describe("Google Analytics shop steps", () => {
+  const product = { id: "wc-12", name: "Chyawanprash", brand: "Dabur", price: 250 };
+  it("reports add to basket to Analytics only, never as an Ads conversion", () => {
+    const calls = [];
+    expect(trackAddToCart(product, 2, (...a) => calls.push(a))).toBe(true);
+    expect(calls).toHaveLength(1);
+    expect(calls[0][1]).toBe("add_to_cart");
+    expect(calls[0][2]).toMatchObject({ send_to: "G-5XL03BG0C7", value: 500, currency: "INR", items: [{ item_id: "wc-12", item_name: "Chyawanprash", item_brand: "Dabur", price: 250, quantity: 2 }] });
+  });
+  it("reports checkout started with the basket", () => {
+    const calls = [];
+    expect(trackBeginCheckout([{ ...product, qty: 1 }], 286, (...a) => calls.push(a))).toBe(true);
+    expect(calls[0][1]).toBe("begin_checkout");
+    expect(calls[0][2]).toMatchObject({ send_to: "G-5XL03BG0C7", value: 286 });
+  });
+  it("never throws and sends nothing without the tag or an empty basket", () => {
+    expect(trackAddToCart(product, 1, undefined)).toBe(false);
+    expect(trackAddToCart(product, 1, () => { throw new Error("blocked"); })).toBe(false);
+    expect(trackBeginCheckout([], 0, () => {})).toBe(false);
   });
 });

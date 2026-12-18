@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { validateCoupon } from "../data/coupons";
+import { trackAddToCart } from "../utils/adsTracking";
 
 const FREE_SHIPPING_THRESHOLD = 799;
 const COD_FEE = 36;
@@ -26,6 +27,7 @@ export const useStore = create(
           set({ cart: [...cart, { id: product.id, qty }] });
         }
         set({ isCartOpen: true });
+        trackAddToCart(product, qty);
       },
 
       removeFromCart: (id) => set({ cart: get().cart.filter((i) => i.id !== id) }),

@@ -25,7 +25,7 @@ import PayOnlineOffer from "../components/PayOnlineOffer";
 import { useSeo } from "../utils/useSeo";
 import { capPhoneInput, cleanPhone } from "../utils/phone";
 import { getAttribution } from "../utils/attribution";
-import { trackPurchase } from "../utils/adsTracking";
+import { trackPurchase, trackBeginCheckout } from "../utils/adsTracking";
 
 const PAYMENT_METHODS = [
   { id: "online", label: "Pay Online — UPI / Card / Netbanking", icon: Smartphone },
@@ -146,6 +146,14 @@ export default function Checkout() {
   const forSomeoneElse = buyerPhone.length === 10 && deliveryPhone.length === 10 && buyerPhone !== deliveryPhone;
 
   useEffect(() => { loadAccount(); }, [loadAccount]);
+
+  // Once per visit to checkout, with what was in the basket on arrival.
+  const checkoutSent = useRef(false);
+  useEffect(() => {
+    if (checkoutSent.current || items.length === 0) return;
+    checkoutSent.current = true;
+    trackBeginCheckout(items, total);
+  }, [items, total]);
 
   const pickAddress = useCallback((a) => {
     const { phone, ...rest } = a;
