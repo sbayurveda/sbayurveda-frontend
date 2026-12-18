@@ -19,29 +19,47 @@ async function getJson(url) {
   return { data, totalPages, total };
 }
 
-// Fetches every product in the catalog (paginated under the hood, requests
-// run in parallel after the first page tells us how many pages exist).
+// The store's hosting answers some requests with a server error when too many
+// arrive at once: all 22 pages together failed 3-4 of them on most tries, and a
+// first-time visitor then saw "Couldn't load products". A few at a time, with a
+// retry after a pause, loads every page.
+const AT_ONCE = 5;
+const TRIES = 3;
+const pause = (ms) => new Promise((ok) => setTimeout(ok, ms));
+
+export async function getWithRetry(url, { tries = TRIES, wait = 1500, get = getJson } = {}) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await get(url);
+    } catch (err) {
+      if (attempt >= tries) throw err;
+      await pause(wait * attempt);
+    }
+  }
+}
+
+// Fetches every product in the catalog: the first page says how many pages
+// there are, then the rest load a few at a time.
 // `onPage(rawPageProducts)` fires as soon as each page resolves (page 1 first,
 // then whichever others finish, in whatever order) so callers can render
 // products progressively instead of waiting for the whole catalog.
-export async function fetchAllProducts({ onPage } = {}) {
-  const first = await getJson(`${WC_BASE}/products?per_page=${PAGE_SIZE}&page=1`);
+export async function fetchAllProducts({ onPage, get = getWithRetry } = {}) {
+  const url = (page) => `${WC_BASE}/products?per_page=${PAGE_SIZE}&page=${page}`;
+  const first = await get(url(1));
   onPage?.(first.data);
   const pages = [first.data];
 
-  if (first.totalPages > 1) {
-    const requests = [];
-    for (let page = 2; page <= first.totalPages; page++) {
-      requests.push(
-        getJson(`${WC_BASE}/products?per_page=${PAGE_SIZE}&page=${page}`).then((r) => {
-          onPage?.(r.data);
-          return r;
-        })
-      );
+  const queue = [];
+  for (let page = 2; page <= first.totalPages; page++) queue.push(page);
+  const worker = async () => {
+    while (queue.length) {
+      const page = queue.shift();
+      const r = await get(url(page));
+      onPage?.(r.data);
+      pages[page - 1] = r.data;
     }
-    const rest = await Promise.all(requests);
-    for (const r of rest) pages.push(r.data);
-  }
+  };
+  await Promise.all(Array.from({ length: Math.min(AT_ONCE, queue.length) }, worker));
 
   return pages.flat();
 }
