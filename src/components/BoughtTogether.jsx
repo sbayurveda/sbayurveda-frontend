@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Plus } from "lucide-react";
 import toast from "react-hot-toast";
-import { getBoughtTogether } from "../api/checkoutBridge";
+import { getBoughtTogether, countTogetherAdd } from "../api/checkoutBridge";
 import { useCatalogStore } from "../context/catalogStore";
 import { useStore } from "../context/store";
 
@@ -32,6 +32,7 @@ export default function BoughtTogether({ product }) {
 
   function addAll() {
     all.forEach((p) => addToCart(p, 1));
+    countTogetherAdd();
     toast.success(`${all.length} items added to cart!`, { icon: "🛒" });
   }
 

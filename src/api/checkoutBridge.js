@@ -141,3 +141,9 @@ export function getBoughtTogether() {
     .catch(() => { together = null; return {}; });
   return together;
 }
+
+// Counts a tap on "Add all to cart" in the bought-together box, for the admin report.
+export function countTogetherAdd() {
+  if (!API_BASE) return;
+  fetch(`${API_BASE}/api/bought-together/added`, { method: "POST", keepalive: true }).catch(() => {});
+}

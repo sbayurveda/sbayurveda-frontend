@@ -385,6 +385,10 @@ export function fetchPayLinkStatus() {
   return adminGet("/api/admin/pay-links/status");
 }
 
+export function fetchReminderReport({ from, to }) {
+  return adminGet(`/api/admin/reminders/report?from=${from}&to=${to}`);
+}
+
 export function fetchPayLinkReport({ from, to }) {
   return adminGet(`/api/admin/pay-links/report?from=${from}&to=${to}`);
 }

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Loader2, AlertTriangle } from "lucide-react";
 import toast from "react-hot-toast";
 import {
-  getAdminSession, clearAdminSession, isAdminApiConfigured, AdminAuthError, fetchPayLinkReport,
+  getAdminSession, clearAdminSession, isAdminApiConfigured, AdminAuthError, fetchPayLinkReport, fetchReminderReport,
 } from "../api/adminApi";
 import AdminLogin from "../components/admin/AdminLogin";
 import AdminShell from "../components/admin/AdminShell";
@@ -55,12 +55,52 @@ function Card({ title, note, head, children }) {
   );
 }
 
+const CAMPAIGN = { reorder: "Reorder SMS", checkout_reminder: "Finish-your-order SMS" };
+
+function RemindersSection({ r }) {
+  const td = "px-4 py-2 text-right whitespace-nowrap";
+  const off = Object.keys(CAMPAIGN).filter((k) => !r.on?.[k]);
+  const sms = (k) => {
+    const c = r[k];
+    return <Tile key={k} label={CAMPAIGN[k]} value={`${c.orders} order${c.orders === 1 ? "" : "s"}`}
+      note={r.on?.[k] ? `${c.texts} sent · ${percent(c.orders, c.texts)} ordered · ${formatMoney(c.value)}` : "Off: waiting for the Jio template"} />;
+  };
+  return (
+    <>
+      <h2 className="text-[15px] font-semibold text-slate-900">Reminders and bought together</h2>
+      {off.length > 0 && (
+        <p className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-[12.5px] text-amber-900">
+          {off.map((k) => CAMPAIGN[k]).join(" and ")} {off.length > 1 ? "are" : "is"} switched off until Jio approves the SMS wording and its template id is added in Hostinger.
+        </p>
+      )}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+        {sms("reorder")}
+        {sms("checkout_reminder")}
+        <Tile label="Bought together: Add all" value={r.together.taps} note="taps on product pages" />
+        <Tile label="Orders paid online" value={percent(r.payment.online, r.payment.orders)} note={`${r.payment.online} of ${r.payment.orders} orders, with "Save ₹36" shown`} />
+      </div>
+      {r.rows.length > 0 && (
+        <Card title="Orders from reminder SMS" note="Customers who arrived through a reminder link" head={["Order", "Customer", "From", "Day", "Total", "Paid"]}>
+          {r.rows.map((o) => (
+            <tr key={o.id} className="border-b border-slate-100 last:border-0">
+              <td className="px-4 py-2 font-semibold">#{o.number}</td>
+              <td className={td}>{o.name || "—"}</td><td className={td}>{CAMPAIGN[o.campaign]}</td>
+              <td className={td}>{dayLabel(o.day)}</td><td className={td}>{formatMoney(o.total)}</td><td className={td}>{o.online ? "Online" : "COD"}</td>
+            </tr>
+          ))}
+        </Card>
+      )}
+    </>
+  );
+}
+
 export default function AdminCampaigns() {
   useSeo({ title: "Campaigns — Admin", path: "/admin/campaigns", noindex: true });
 
   const [session, setSession] = useState(getAdminSession);
   const [span, setSpan] = useState(30);
   const [report, setReport] = useState(null);
+  const [reminders, setReminders] = useState(null);
   const [loading, setLoading] = useState(false);
 
   const onAuthError = useCallback((err) => {
@@ -71,8 +111,9 @@ export default function AdminCampaigns() {
     if (!session) return;
     let cancelled = false;
     setLoading(true);
-    fetchPayLinkReport({ from: day(span - 1), to: day(0) })
-      .then((r) => { if (!cancelled) setReport(r); })
+    const range = { from: day(span - 1), to: day(0) };
+    Promise.all([fetchPayLinkReport(range), fetchReminderReport(range).catch(() => null)])
+      .then(([r, m]) => { if (!cancelled) { setReport(r); setReminders(m); } })
       .catch((err) => {
         if (cancelled) return;
         if (err instanceof AdminAuthError) onAuthError(err);
@@ -91,7 +132,7 @@ export default function AdminCampaigns() {
   return (
     <AdminShell
       title="Campaign performance"
-      subtitle="COD to online: each cash on delivery customer is sent a link to pay online and skip the COD fee, until the courier is booked."
+      subtitle="How each campaign is doing: reminder SMS, bought together, and COD customers paying online by link."
       onSignOut={() => { clearAdminSession(); setSession(null); }}
       actions={
         <div className="flex gap-1" role="group" aria-label="Period">
@@ -109,6 +150,10 @@ export default function AdminCampaigns() {
       )}
       {t && (
         <div className={`space-y-3 ${loading ? "opacity-60" : ""}`}>
+          {reminders && <RemindersSection r={reminders} />}
+
+          <h2 className="text-[15px] font-semibold text-slate-900 pt-3">COD to online by link</h2>
+          <p className="text-[12px] text-slate-500 -mt-2">Each cash on delivery customer is sent a link to pay online and skip the COD fee, until the courier is booked.</p>
           {!report.on && (
             <p className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-[12.5px] text-amber-900">
               This campaign is switched off, so no new links are being sent.
