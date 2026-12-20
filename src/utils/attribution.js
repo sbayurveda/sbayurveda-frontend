@@ -27,11 +27,16 @@ function deviceType() {
 // Mirrors how WooCommerce itself classifies a visit, so the Source column reads
 // the same as it would for an order placed through the WooCommerce checkout.
 function classify(params, referrerHost) {
-  if (params.get("utm_source") || params.get("utm_medium")) return "utm";
+  if (params.get("utm_source") || params.get("utm_medium") || isAdClick(params)) return "utm";
   if (!referrerHost) return "typein"; // direct — typed the address or a bookmark
   if (SEARCH_ENGINES.some((engine) => referrerHost.includes(engine))) return "organic";
   return "referral";
 }
+
+// Google adds one of these to the address on every ad click. Without this
+// check an ad click looks the same as an ordinary search.
+const AD_CLICK = ["gclid", "gbraid", "wbraid", "gad_source", "gad_campaignid"];
+const isAdClick = (params) => AD_CLICK.some((key) => params.get(key));
 
 function readCurrent() {
   const params = new URLSearchParams(window.location.search);
@@ -59,10 +64,11 @@ function readCurrent() {
     // Storage unavailable (private mode) — a count of 1 is a fine default.
   }
 
+  const ad = isAdClick(params);
   return {
     sourceType: classify(params, referrerHost),
-    utmSource: params.get("utm_source") || (referrerHost || undefined),
-    utmMedium: params.get("utm_medium") || undefined,
+    utmSource: params.get("utm_source") || (ad ? "google" : referrerHost || undefined),
+    utmMedium: params.get("utm_medium") || (ad ? "cpc" : undefined),
     utmCampaign: params.get("utm_campaign") || undefined,
     utmContent: params.get("utm_content") || undefined,
     utmTerm: params.get("utm_term") || undefined,

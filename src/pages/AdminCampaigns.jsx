@@ -57,6 +57,21 @@ function Card({ title, note, head, children }) {
 
 const CAMPAIGN = { reorder: "Reorder SMS", checkout_reminder: "Finish-your-order SMS" };
 
+function AdsSection({ ads, all }) {
+  return (
+    <>
+      <h2 className="text-[15px] font-semibold text-slate-900">Google Ads</h2>
+      <p className="text-[12px] text-slate-500 -mt-2">Your own count of orders that began with a click on a Google ad. Google&apos;s count can be higher, because it also includes people who clicked an ad and came back later another way.</p>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+        <Tile label="Orders from ads" value={ads.orders} note="not counting cancelled or refunded" />
+        <Tile label="Sales from ads" value={formatMoney(ads.value)} />
+        <Tile label="Share of all orders" value={percent(ads.orders, all)} note={`${ads.orders} of ${all} orders`} />
+        <Tile label="Cancelled or refunded" value={ads.cancelled} note="orders that came from ads" />
+      </div>
+    </>
+  );
+}
+
 function RemindersSection({ r }) {
   const td = "px-4 py-2 text-right whitespace-nowrap";
   const off = Object.keys(CAMPAIGN).filter((k) => !r.on?.[k]);
@@ -132,7 +147,7 @@ export default function AdminCampaigns() {
   return (
     <AdminShell
       title="Campaign performance"
-      subtitle="How each campaign is doing: reminder SMS, bought together, and COD customers paying online by link."
+      subtitle="How each campaign is doing: Google Ads, reminder SMS, bought together, and COD customers paying online by link."
       onSignOut={() => { clearAdminSession(); setSession(null); }}
       actions={
         <div className="flex gap-1" role="group" aria-label="Period">
@@ -150,6 +165,7 @@ export default function AdminCampaigns() {
       )}
       {t && (
         <div className={`space-y-3 ${loading ? "opacity-60" : ""}`}>
+          {reminders?.ads && <AdsSection ads={reminders.ads} all={reminders.payment.orders} />}
           {reminders && <RemindersSection r={reminders} />}
 
           <h2 className="text-[15px] font-semibold text-slate-900 pt-3">COD to online by link</h2>
