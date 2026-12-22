@@ -23,6 +23,7 @@ import { isBridgeConfigured, createPayment, verifyPayment, placeCodOrder, reques
 import CodOtpDialog from "../components/CodOtpDialog";
 import PayOnlineOffer from "../components/PayOnlineOffer";
 import { useSeo } from "../utils/useSeo";
+import { INDIAN_STATES } from "../data/indianStates";
 import { capPhoneInput, cleanPhone } from "../utils/phone";
 import { getAttribution } from "../utils/attribution";
 import { trackPurchase, trackBeginCheckout } from "../utils/adsTracking";
@@ -42,15 +43,6 @@ const PAYMENT_METHODS = [
 // holding the browser.
 const COD_FALLBACK = { enabled: true, minOrderValue: 300, maxOrderValue: 2200, blockedProductIds: [] };
 
-const INDIAN_STATES = [
-  "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chhattisgarh", "Goa",
-  "Gujarat", "Haryana", "Himachal Pradesh", "Jharkhand", "Karnataka", "Kerala",
-  "Madhya Pradesh", "Maharashtra", "Manipur", "Meghalaya", "Mizoram", "Nagaland",
-  "Odisha", "Punjab", "Rajasthan", "Sikkim", "Tamil Nadu", "Telangana", "Tripura",
-  "Uttar Pradesh", "Uttarakhand", "West Bengal", "Delhi", "Jammu and Kashmir",
-  "Ladakh", "Chandigarh", "Puducherry", "Andaman and Nicobar Islands",
-  "Dadra and Nagar Haveli and Daman and Diu", "Lakshadweep",
-];
 
 // Shown above the form once signed in: who as, and the addresses used before.
 function SignedInBar({ account, current, onPick, onSignOut }) {
@@ -156,7 +148,7 @@ export default function Checkout() {
   }, [items, total]);
 
   const pickAddress = useCallback((a) => {
-    const { phone, ...rest } = a;
+    const { phone, id: _id, saved: _saved, isDefault: _default, ...rest } = a;
     setForm((f) => ({ ...f, landmark: "", ...rest, phone }));
   }, []);
 
@@ -166,7 +158,8 @@ export default function Checkout() {
     filledFromAccount.current = true;
     setForm((f) => {
       const untouched = !f.name && !f.phone && !f.flatBuilding && !f.pincode;
-      const start = untouched ? account.addresses[0] || { phone: account.phone } : {};
+      const { id: _id, saved: _saved, isDefault: _default, ...first } = account.addresses[0] || { phone: account.phone };
+      const start = untouched ? first : {};
       return { ...f, ...start, email: f.email || account.email };
     });
   }, [account]);

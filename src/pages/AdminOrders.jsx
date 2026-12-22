@@ -47,6 +47,10 @@ function applyFilters(orders, f) {
     if (f.productName && !matches(productSummary(o), f.productName)) return false;
     if (f.paymentMethod !== "any" && (o.paymentMethodTitle || o.paymentMethod) !== f.paymentMethod) return false;
     if (f.paymentStatus !== "any" && paymentMeta(o).key !== f.paymentStatus) return false;
+    // Booking a courier leaves the order "processing" until the parcel is
+    // picked up, so this tells the two apart without waiting for Shiprocket.
+    if (f.courier === "unbooked" && o.trackingCode) return false;
+    if (f.courier === "booked" && !(o.trackingCode && ["processing", "on-hold"].includes(o.status))) return false;
     if (!Number.isNaN(min) && Number(o.total) < min) return false;
     if (!Number.isNaN(max) && Number(o.total) > max) return false;
     return true;

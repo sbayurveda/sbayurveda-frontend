@@ -104,3 +104,12 @@ export const useStore = create(
     }
   )
 );
+
+// The cart is shared by every tab. Without this, a tab opened earlier still
+// holds the old cart and saves it back over the newer one the moment the
+// customer touches anything there, so items added in another tab vanish.
+if (typeof window !== "undefined") {
+  window.addEventListener("storage", (e) => {
+    if (e.key === useStore.persist.getOptions().name) useStore.persist.rehydrate();
+  });
+}

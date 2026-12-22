@@ -7,6 +7,7 @@ export const EMPTY_FILTERS = {
   dateFrom: "",
   dateTo: "",
   status: "any",
+  courier: "any",
   paymentStatus: "any",
   customerName: "",
   customerEmail: "",

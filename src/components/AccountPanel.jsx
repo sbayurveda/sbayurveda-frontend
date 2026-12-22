@@ -2,13 +2,14 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ShoppingBag, MapPin, Phone, Mail, LogOut, Package, ChevronRight, ChevronDown, Smartphone,
-  Loader2, ExternalLink, FileText, RotateCcw, ShieldCheck, Truck, HelpCircle, UserCircle,
+  Loader2, ExternalLink, Pencil, FileText, RotateCcw, ShieldCheck, Truck, HelpCircle, UserCircle,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { useStore } from "../context/store";
 import { useAccount } from "../context/accountStore";
 import { useCatalogStore } from "../context/catalogStore";
-import { accountPayLink } from "../api/checkoutBridge";
+import { accountPayLink, saveAccountName, saveAccountAddress, deleteAccountAddress } from "../api/checkoutBridge";
+import { INDIAN_STATES } from "../data/indianStates";
 import { siteInfo } from "../data/siteInfo";
 import { statusMeta, InvoiceModal } from "./OrdersTable";
 import OrderStages, { hasStages } from "./OrderStages";
@@ -60,12 +61,10 @@ function PayOnlineBox({ order }) {
 
 function OrderCard({ order, products, open, onToggle, onInvoice, onReorder }) {
   const meta = statusMeta(order.status);
-  const pics = order.items
-    .map((i) => products.find((p) => p.id === `wc-${i.productId}`))
-    .filter((p) => p?.image)
-    .slice(0, 3);
-  const first = order.items[0]?.name || "Order";
-  const more = order.items.length - 1;
+  // Each item with its product, when the shop still sells it, so it can be opened.
+  const lines = order.items.map((i) => ({ ...i, product: products.find((p) => p.id === `wc-${i.productId}`) }));
+  const shown = open ? lines : lines.slice(0, 2);
+  const hidden = lines.length - shown.length;
   const cod = order.payment === "cod";
 
   return (
@@ -80,23 +79,40 @@ function OrderCard({ order, products, open, onToggle, onInvoice, onReorder }) {
       </div>
 
       <div className="p-4 space-y-4">
-        <button onClick={onToggle} className="w-full flex items-center gap-3 text-left">
-          <div className="flex -space-x-3 shrink-0">
-            {pics.length ? pics.map((p) => (
-              <img key={p.id} src={p.image} alt="" loading="lazy" className="w-14 h-14 rounded-xl border-2 border-white bg-white object-contain shadow-sm" />
-            )) : (
-              <span className="w-14 h-14 rounded-xl bg-ayur-cream flex items-center justify-center"><Package size={22} className="text-ayur-green" /></span>
-            )}
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-sm font-medium text-gray-800 line-clamp-2">{first}{more > 0 && <span className="text-gray-500"> + {more} more</span>}</p>
-            <p className="text-sm mt-1">
-              <span className="font-bold text-gray-800">{money(order.total)}</span>
-              <span className="text-xs text-gray-500"> · {cod ? "Cash on delivery" : "Paid online"}</span>
-            </p>
-          </div>
-          {open ? <ChevronDown size={18} className="text-gray-400 shrink-0" /> : <ChevronRight size={18} className="text-gray-400 shrink-0" />}
-        </button>
+        <ul className="space-y-3">
+          {shown.map((item, i) => {
+            const pic = item.product?.image
+              ? <img src={item.product.image} alt="" loading="lazy" className="w-14 h-14 rounded-xl border border-gray-100 bg-white object-contain shrink-0" />
+              : <span className="w-14 h-14 rounded-xl bg-ayur-cream flex items-center justify-center shrink-0"><Package size={22} className="text-ayur-green" /></span>;
+            const body = (
+              <>
+                {pic}
+                <span className="flex-1 min-w-0">
+                  <span className={`block text-sm font-medium line-clamp-2 ${item.product?.slug ? "text-gray-800 group-hover:text-ayur-green" : "text-gray-800"}`}>{item.name}</span>
+                  <span className="block text-xs text-gray-500 mt-0.5">Qty {item.qty} · {money(item.total)}</span>
+                </span>
+                {item.product?.slug && <ChevronRight size={16} className="text-gray-300 group-hover:text-ayur-green shrink-0" />}
+              </>
+            );
+            return (
+              <li key={i}>
+                {item.product?.slug
+                  ? <Link to={`/product/${item.product.slug}`} className="group flex items-center gap-3">{body}</Link>
+                  : <div className="flex items-center gap-3">{body}</div>}
+              </li>
+            );
+          })}
+        </ul>
+        <div className="flex items-center justify-between gap-3 text-sm">
+          <p>
+            <span className="font-bold text-gray-800">{money(order.total)}</span>
+            <span className="text-xs text-gray-500"> · {cod ? "Cash on delivery" : "Paid online"}</span>
+          </p>
+          <button onClick={onToggle} className="text-xs font-semibold text-ayur-green flex items-center gap-1">
+            {open ? "Less" : hidden > 0 ? `+ ${hidden} more item${hidden > 1 ? "s" : ""}` : "Bill details"}
+            {open ? <ChevronDown size={14} className="rotate-180" /> : <ChevronDown size={14} />}
+          </button>
+        </div>
 
         {hasStages(order.status) && <OrderStages status={order.status} />}
 
@@ -105,12 +121,7 @@ function OrderCard({ order, products, open, onToggle, onInvoice, onReorder }) {
         {open && (
           <div className="bg-gray-50 rounded-xl p-4 text-sm space-y-3">
             <ul className="space-y-1.5 text-gray-600">
-              {order.items.map((item, i) => (
-                <li key={i} className="flex justify-between gap-3">
-                  <span>{item.name} <span className="text-gray-400">x{item.qty}</span></span>
-                  <span className="shrink-0">{money(item.total)}</span>
-                </li>
-              ))}
+              <li className="flex justify-between"><span>Items</span><span>{money(order.items.reduce((n, i) => n + Number(i.total || 0), 0))}</span></li>
               {Number(order.shippingTotal) > 0 && <li className="flex justify-between text-gray-500"><span>Delivery</span><span>{money(order.shippingTotal)}</span></li>}
               {Number(order.feeTotal) > 0 && <li className="flex justify-between text-gray-500"><span>COD fee</span><span>{money(order.feeTotal)}</span></li>}
               <li className="flex justify-between font-semibold text-gray-800 border-t border-gray-200 pt-1.5"><span>Total</span><span>{money(order.total)}</span></li>
@@ -195,22 +206,115 @@ function OrdersSection({ orders, products, openId, onReorder }) {
   );
 }
 
-function AddressesSection({ addresses }) {
-  if (!addresses.length) {
-    return <p className="bg-white border border-gray-100 rounded-2xl p-8 shadow-card text-center text-sm text-gray-500">Addresses from your orders will show here.</p>;
+const BLANK = { name: "", phone: "", flatBuilding: "", area: "", landmark: "", city: "", state: "", pincode: "", isDefault: false };
+
+function AddressForm({ start, onDone }) {
+  const setAccount = useAccount((st) => st.setAccount);
+  const [f, setF] = useState({ ...BLANK, ...start });
+  const [busy, setBusy] = useState(false);
+  const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.type === "checkbox" ? e.target.checked : e.target.value }));
+  const input = "w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ayur-green/30";
+
+  async function submit(e) {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      setAccount(await saveAccountAddress(f));
+      toast.success(f.id ? "Address updated" : "Address saved");
+      onDone();
+    } catch (err) {
+      toast.error(err.message);
+      setBusy(false);
+    }
   }
   return (
+    <form onSubmit={submit} className="bg-white border border-gray-100 rounded-2xl p-4 sm:p-5 shadow-card space-y-3 mb-4">
+      <p className="font-semibold text-gray-800">{f.id ? "Edit address" : "Add a new address"}</p>
+      <div className="grid sm:grid-cols-2 gap-3">
+        <input className={input} placeholder="Receiver's name *" value={f.name} onChange={set("name")} autoComplete="name" />
+        <input className={input} placeholder="Receiver's mobile number *" value={f.phone} onChange={(e) => setF((x) => ({ ...x, phone: e.target.value.replace(/\D/g, "").slice(-10) }))} inputMode="numeric" autoComplete="tel-national" />
+      </div>
+      <input className={input} placeholder="House / flat no., building *" value={f.flatBuilding} onChange={set("flatBuilding")} autoComplete="address-line1" />
+      <input className={input} placeholder="Area, street, sector" value={f.area} onChange={set("area")} autoComplete="address-line2" />
+      <input className={input} placeholder="Landmark (optional)" value={f.landmark} onChange={set("landmark")} />
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+        <input className={input} placeholder="Pincode *" value={f.pincode} onChange={(e) => setF((x) => ({ ...x, pincode: e.target.value.replace(/\D/g, "").slice(0, 6) }))} inputMode="numeric" autoComplete="postal-code" />
+        <input className={input} placeholder="City *" value={f.city} onChange={set("city")} autoComplete="address-level2" />
+        <select className={`${input} bg-white col-span-2 sm:col-span-1`} value={f.state} onChange={set("state")}>
+          <option value="">State *</option>
+          {INDIAN_STATES.map((st) => <option key={st} value={st}>{st}</option>)}
+        </select>
+      </div>
+      <label className="flex items-center gap-2 text-sm text-gray-600">
+        <input type="checkbox" checked={f.isDefault} onChange={set("isDefault")} className="accent-ayur-green" /> Use this address first at checkout
+      </label>
+      <div className="flex gap-2 pt-1">
+        <button type="submit" disabled={busy} className="btn-primary px-5 py-2.5 text-sm inline-flex items-center gap-2 disabled:opacity-70">
+          {busy && <Loader2 size={15} className="animate-spin" />} Save address
+        </button>
+        <button type="button" onClick={onDone} className="px-4 py-2.5 text-sm font-semibold text-gray-600 rounded-lg hover:bg-gray-50">Cancel</button>
+      </div>
+    </form>
+  );
+}
+
+function AddressesSection({ addresses }) {
+  const setAccount = useAccount((st) => st.setAccount);
+  const [editing, setEditing] = useState(null); // null, or the address being added or changed
+  const saved = addresses.filter((a) => a.saved);
+  const past = addresses.filter((a) => !a.saved);
+
+  async function remove(a) {
+    if (!window.confirm("Remove this address?")) return;
+    try {
+      setAccount(await deleteAccountAddress(a.id));
+      toast.success("Address removed");
+    } catch (err) {
+      toast.error(err.message);
+    }
+  }
+  const makeDefault = async (a) => {
+    try { setAccount(await saveAccountAddress({ ...a, isDefault: true })); } catch (err) { toast.error(err.message); }
+  };
+  const card = (a, actions) => (
+    <li key={a.id || `${a.name}|${a.phone}|${a.flatBuilding}|${a.pincode}`} className="bg-white border border-gray-100 rounded-2xl p-4 shadow-card text-sm text-gray-600 flex flex-col">
+      <p className="font-semibold text-gray-800 flex items-center gap-2">
+        <MapPin size={15} className="text-ayur-green shrink-0" /> {a.name}
+        {a.isDefault && <span className="badge bg-ayur-cream text-ayur-green-dark ml-auto">Default</span>}
+      </p>
+      <p className="mt-1.5">{[a.flatBuilding, a.area, a.landmark, a.city, a.state, a.pincode].filter(Boolean).join(", ")}</p>
+      <p className="mt-1.5 text-gray-500">Mobile: {a.phone}</p>
+      <div className="flex flex-wrap gap-x-4 gap-y-1 mt-3 pt-3 border-t border-gray-100 text-xs font-semibold">{actions}</div>
+    </li>
+  );
+
+  return (
     <div>
-      <p className="text-sm text-gray-500 mb-3">From your past orders. You can pick one at checkout.</p>
-      <ul className="grid sm:grid-cols-2 gap-4">
-        {addresses.map((a) => (
-          <li key={`${a.name}|${a.phone}|${a.flatBuilding}|${a.pincode}`} className="bg-white border border-gray-100 rounded-2xl p-4 shadow-card text-sm text-gray-600">
-            <p className="font-semibold text-gray-800 flex items-center gap-2"><MapPin size={15} className="text-ayur-green" /> {a.name}</p>
-            <p className="mt-1.5">{[a.flatBuilding, a.area, a.city, a.state, a.pincode].filter(Boolean).join(", ")}</p>
-            <p className="mt-1.5 text-gray-500">Mobile: {a.phone}</p>
-          </li>
-        ))}
-      </ul>
+      {editing ? (
+        <AddressForm key={editing.id || "new"} start={editing} onDone={() => setEditing(null)} />
+      ) : (
+        <button onClick={() => setEditing({ ...BLANK, isDefault: saved.length === 0 })} className="w-full mb-4 rounded-2xl border-2 border-dashed border-ayur-green/40 bg-white py-4 text-sm font-semibold text-ayur-green hover:bg-ayur-cream">
+          + Add new address
+        </button>
+      )}
+      {saved.length > 0 && (
+        <ul className="grid sm:grid-cols-2 gap-4 mb-6">
+          {saved.map((a) => card(a, <>
+            <button onClick={() => setEditing(a)} className="text-ayur-green">Edit</button>
+            <button onClick={() => remove(a)} className="text-red-600">Remove</button>
+            {!a.isDefault && <button onClick={() => makeDefault(a)} className="text-gray-600">Make default</button>}
+          </>))}
+        </ul>
+      )}
+      {past.length > 0 && (
+        <>
+          <p className="text-sm text-gray-500 mb-3">Used in your past orders</p>
+          <ul className="grid sm:grid-cols-2 gap-4">
+            {past.map((a) => card(a, <button onClick={() => setEditing({ ...BLANK, ...a, isDefault: saved.length === 0 })} className="text-ayur-green">Save to my addresses</button>))}
+          </ul>
+        </>
+      )}
+      {!addresses.length && !editing && <p className="text-center text-sm text-gray-500 py-6">No addresses yet. Add one to check out faster.</p>}
     </div>
   );
 }
@@ -245,6 +349,42 @@ function HelpSection() {
   );
 }
 
+// Their name, large, with a pencil to change it.
+function NameLine({ name }) {
+  const setAccount = useAccount((st) => st.setAccount);
+  const [value, setValue] = useState(null); // null while not editing
+  const [busy, setBusy] = useState(false);
+  async function save(e) {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      setAccount(await saveAccountName(value));
+      setValue(null);
+    } catch (err) {
+      toast.error(err.message);
+    }
+    setBusy(false);
+  }
+  if (value !== null) {
+    return (
+      <form onSubmit={save} className="flex items-center gap-2 my-0.5">
+        <input autoFocus onFocus={(e) => e.target.select()} value={value} onChange={(e) => setValue(e.target.value)} placeholder="Your name" autoComplete="name"
+          className="min-w-0 flex-1 rounded-lg px-3 py-1.5 text-gray-800 text-base font-semibold focus:outline-none" />
+        <button type="submit" disabled={busy} className="text-sm font-semibold bg-white text-ayur-green-dark px-3 py-1.5 rounded-lg">{busy ? "…" : "Save"}</button>
+        <button type="button" onClick={() => setValue(null)} className="text-sm text-white/80 px-1">Cancel</button>
+      </form>
+    );
+  }
+  return (
+    <p className="flex items-center gap-2">
+      <span className="text-xl font-bold break-words">{name ? `Hello, ${name}` : "Hello!"}</span>
+      <button onClick={() => setValue(name || "")} aria-label={name ? "Change your name" : "Add your name"} className="text-white/80 hover:text-white p-1 rounded">
+        {name ? <Pencil size={15} /> : <span className="text-xs font-semibold underline">Add your name</span>}
+      </button>
+    </p>
+  );
+}
+
 // A signed-in customer's account, laid out like a pharmacy app: who they are,
 // a menu, and orders first as that is what most come for.
 export default function AccountPanel({ openId }) {
@@ -267,7 +407,7 @@ export default function AccountPanel({ openId }) {
   const orders = opened ? [opened, ...account.orders.filter((o) => o !== opened)] : account.orders;
   const toPay = account.orders.filter((o) => o.payOnline);
   const active = account.orders.filter((o) => ACTIVE.includes(o.status)).length;
-  const who = account.phoneProved ? `+91 ${account.phone}` : account.email;
+  const contact = account.phoneProved ? `+91 ${account.phone}` : account.email;
 
   const menu = [
     { id: "orders", label: "My Orders", short: "Orders", icon: Package, count: account.orders.length },
@@ -280,8 +420,8 @@ export default function AccountPanel({ openId }) {
       <div className="rounded-2xl bg-gradient-to-r from-ayur-green to-ayur-green-dark text-white p-5 sm:p-6 mb-5 flex items-center gap-4">
         <span className="w-14 h-14 rounded-full bg-white/15 flex items-center justify-center shrink-0"><UserCircle size={34} /></span>
         <div className="flex-1 min-w-0">
-          <p className="text-sm text-white/80">My Account</p>
-          <p className="text-lg font-bold break-all">{who}</p>
+          <NameLine name={account.name} />
+          <p className="text-sm text-white/85 break-all">{contact}</p>
           <p className="text-xs text-white/80 mt-0.5">{account.orders.length} order{account.orders.length === 1 ? "" : "s"}{active > 0 && ` · ${active} on the way`}</p>
         </div>
         <button onClick={signOut} className="hidden sm:flex items-center gap-1.5 text-sm font-semibold bg-white/15 hover:bg-white/25 px-3 py-2 rounded-lg">

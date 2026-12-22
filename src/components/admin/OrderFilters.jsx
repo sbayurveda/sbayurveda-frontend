@@ -82,6 +82,13 @@ export default function OrderFilters({ filters, onChange, open, onToggle, paymen
               ))}
             </select>
           </Field>
+          <Field label="Courier">
+            <select value={filters.courier} onChange={set("courier")} className={inputCls}>
+              <option value="any">Any</option>
+              <option value="unbooked">Not booked yet (to pack)</option>
+              <option value="booked">Booked, waiting for pickup</option>
+            </select>
+          </Field>
           <Field label="Payment status">
             <select value={filters.paymentStatus} onChange={set("paymentStatus")} className={inputCls}>
               {PAYMENT_STATUSES.map((s) => (

@@ -118,6 +118,10 @@ export async function getAccount() {
 export const sendLoginCode = (to) => postJson("/api/account/otp", { to });
 export const verifyLoginCode = (payload) => postJson("/api/account/verify", payload);
 export const signOut = () => postJson("/api/account/logout", {});
+// My Account changes. Each answers with the whole account as now stored.
+export const saveAccountName = (name) => postJson("/api/account/name", { name });
+export const saveAccountAddress = (address) => postJson("/api/account/addresses", address);
+export const deleteAccountAddress = (id) => postJson(`/api/account/addresses/${encodeURIComponent(id)}/delete`, {});
 // The payment page for a COD order in My Account, made when they tap Pay.
 export const accountPayLink = (orderId) => postJson(`/api/account/orders/${encodeURIComponent(orderId)}/pay`, {});
 
