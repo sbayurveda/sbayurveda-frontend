@@ -88,6 +88,7 @@ export function mapWooProduct(raw) {
     slug: raw.slug || `${slugify(brand)}-${slugify(name)}-${raw.id}`,
     name,
     brand,
+    brandSlug: raw.brands?.[0]?.slug || "",
     category: healthConcerns[0],
     healthConcerns,
     mrp: mrp || price,

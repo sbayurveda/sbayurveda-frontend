@@ -1,3 +1,4 @@
+import { brandLogos } from "../data/brandLogos";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
@@ -166,9 +167,22 @@ export default function ProductDetail() {
         />
 
         <div>
-          <span className="text-sm font-semibold text-ayur-green uppercase tracking-wide">
-            {product.brand}
-          </span>
+          {product.brandSlug ? (
+            <Link to={`/brand/${product.brandSlug}`} className="inline-flex items-center gap-2 group">
+              {brandLogos[product.brandSlug] && (
+                <span className="h-11 w-24 rounded-md bg-white border border-gray-100 flex items-center justify-center p-1">
+                  <img src={brandLogos[product.brandSlug]} alt="" className="max-h-full max-w-full object-contain" />
+                </span>
+              )}
+              <span className="text-sm font-semibold text-ayur-green uppercase tracking-wide group-hover:underline">
+                {product.brand}
+              </span>
+            </Link>
+          ) : (
+            <span className="text-sm font-semibold text-ayur-green uppercase tracking-wide">
+              {product.brand}
+            </span>
+          )}
           <h1 className="text-2xl font-bold text-gray-800 mt-1 mb-2">{product.name}</h1>
 
           {!product.inStock && (

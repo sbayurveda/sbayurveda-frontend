@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useCatalogStore } from "../../context/catalogStore";
 import { slugify } from "../../utils/slugify";
@@ -23,7 +24,8 @@ function colorFor(name) {
 
 export default function BrandShowcase() {
   const brands = useCatalogStore((s) => s.brands);
-  const topBrands = brands.slice(0, 16);
+  const [all, setAll] = useState(false);
+  const topBrands = all ? brands : brands.slice(0, 16);
 
   if (topBrands.length === 0) return null;
 
@@ -39,7 +41,7 @@ export default function BrandShowcase() {
           </div>
         </div>
 
-        <div className="grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-8 gap-3 sm:gap-4">
+        <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-8 gap-3 sm:gap-4">
           {topBrands.map((b) => {
             const slug = b.slug || slugify(b.name);
             const logo = brandLogos[slug];
@@ -49,18 +51,19 @@ export default function BrandShowcase() {
                 to={`/brand/${slug}`}
                 className="flex flex-col items-center gap-1.5 group"
               >
-                {logo ? (
-                  <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-white border border-gray-100 flex items-center justify-center p-2 group-hover:scale-105 transition-transform shadow-card overflow-hidden">
-                    <img src={logo} alt={b.name} className="w-full h-full object-contain" />
-                  </div>
-                ) : (
-                  <div
-                    className="w-14 h-14 sm:w-16 sm:h-16 rounded-full flex items-center justify-center font-bold text-white text-sm sm:text-base group-hover:scale-105 transition-transform shadow-card"
-                    style={{ backgroundColor: colorFor(b.name) }}
-                  >
-                    {initials(b.name)}
-                  </div>
-                )}
+                <div className="w-full h-16 sm:h-20 rounded-xl bg-white border border-gray-100 flex items-center justify-center p-2.5 group-hover:shadow-md group-hover:-translate-y-0.5 transition shadow-card overflow-hidden">
+                  {logo ? (
+                    <img src={logo} alt={b.name} loading="lazy" className="max-w-full max-h-full object-contain" />
+                  ) : (
+                    <span
+                      className="w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center font-bold text-white text-sm"
+                      style={{ backgroundColor: colorFor(b.name) }}
+                      aria-hidden="true"
+                    >
+                      {initials(b.name)}
+                    </span>
+                  )}
+                </div>
                 <span className="text-[10px] sm:text-xs font-medium text-center text-gray-600 leading-tight line-clamp-2">
                   {b.name}
                 </span>
@@ -68,6 +71,17 @@ export default function BrandShowcase() {
             );
           })}
         </div>
+        {brands.length > 16 && (
+          <div className="text-center mt-5">
+            <button
+              type="button"
+              onClick={() => setAll((v) => !v)}
+              className="text-sm font-semibold text-ayur-green hover:underline"
+            >
+              {all ? "Show fewer brands" : `Show all ${brands.length} brands`}
+            </button>
+          </div>
+        )}
       </div>
     </section>
   );
