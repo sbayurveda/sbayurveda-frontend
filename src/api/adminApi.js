@@ -393,6 +393,18 @@ export function fetchPayLinkReport({ from, to }) {
   return adminGet(`/api/admin/pay-links/report?from=${from}&to=${to}`);
 }
 
+// Changing an order's items. `lines` is the whole wanted list: existing lines
+// by lineId, new products by productId, each with a quantity.
+export function previewOrderItems(orderId, lines) {
+  return adminSend(`/api/admin/orders/${orderId}/items/preview`, "POST", { lines });
+}
+export function saveOrderItems(orderId, lines) {
+  return adminSend(`/api/admin/orders/${orderId}/items`, "POST", { lines });
+}
+export function checkTopUp(orderId) {
+  return adminSend(`/api/admin/orders/${orderId}/top-up/check`, "POST", {});
+}
+
 export function createPayLink(orderId) {
   return adminSend(`/api/admin/orders/${orderId}/pay-link`, "POST", {});
 }

@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { X, ExternalLink, Loader2, StickyNote } from "lucide-react";
-import { fetchOrderNotes, AdminAuthError } from "../../api/adminApi";
+import { fetchOrderNotes, AdminAuthError, checkTopUp } from "../../api/adminApi";
+import toast from "react-hot-toast";
 import { sanitizeDescriptionHtml } from "../../utils/sanitizeHtml";
 import OrderEditPanel from "./OrderEditPanel";
 import ShiprocketPanel from "./ShiprocketPanel";
@@ -10,6 +11,7 @@ import PayLinkPanel from "./PayLinkPanel";
 import InvoicePanel from "./InvoicePanel";
 import AddressEditor from "./AddressEditor";
 import CustomerHistoryPanel from "./CustomerHistoryPanel";
+import OrderItemsEditor from "./OrderItemsEditor";
 import {
   customerName, deliveryMeta, formatAddress, formatDateTime, formatMoney,
   isCod, paymentMeta, statusMeta,
@@ -51,6 +53,20 @@ export default function OrderDetailDrawer({ order, onClose, onAuthError, onUpdat
   // alone it would still hold the empty fields, and saving would wipe the
   // tracking number that was just paid for.
   const [bookings, setBookings] = useState(0);
+  const [editingItems, setEditingItems] = useState(false);
+  const editable = order && !order.trackingCode && ["pending", "processing", "on-hold"].includes(order.status);
+  const topUp = order?.topUp?.id ? order.topUp : null;
+
+  async function recheckTopUp() {
+    try {
+      const r = await checkTopUp(order.id);
+      onUpdated(r.order);
+      toast[r.paid ? "success" : "error"](r.paid ? "The extra payment has been received." : "Not paid yet.");
+    } catch (err) {
+      if (err instanceof AdminAuthError) onAuthError(err);
+      else toast.error(err.message);
+    }
+  }
 
   useEffect(() => {
     if (!order) return;
@@ -184,6 +200,24 @@ export default function OrderDetailDrawer({ order, onClose, onAuthError, onUpdat
             </Section>
 
             <Section title={`Items (${order.lineItems?.length || 0})`}>
+              {editable ? (
+                <button onClick={() => setEditingItems(true)} className="mb-3 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-3 py-1.5 rounded-full">
+                  Edit items
+                </button>
+              ) : order.trackingCode && ["processing", "on-hold"].includes(order.status) ? (
+                <p className="mb-3 text-xs text-slate-400">Items can't be changed once a courier is booked.</p>
+              ) : null}
+              {topUp && (
+                <div className={`mb-3 rounded-lg border p-3 text-xs ${topUp.state === "paid" ? "bg-emerald-50 border-emerald-200 text-emerald-800" : "bg-sky-50 border-sky-200 text-sky-900"}`}>
+                  {topUp.state === "paid"
+                    ? <>Extra {formatMoney(topUp.amount)} paid online{topUp.paymentId ? ` (${topUp.paymentId})` : ""}.</>
+                    : <>
+                        Waiting for the customer to pay {formatMoney(topUp.amount)} extra.{" "}
+                        <button onClick={() => navigator.clipboard?.writeText(topUp.url).then(() => toast.success("Link copied"))} className="font-semibold underline">Copy link</button>{" · "}
+                        <button onClick={recheckTopUp} className="font-semibold underline">Check payment</button>
+                      </>}
+                </div>
+              )}
               <div className="space-y-2">
                 {(order.lineItems || []).map((item) => (
                   <div key={item.id} className="flex justify-between gap-3 text-sm">
@@ -313,6 +347,15 @@ export default function OrderDetailDrawer({ order, onClose, onAuthError, onUpdat
 
             <div className="h-6" />
           </motion.aside>
+          {editingItems && (
+            <OrderItemsEditor
+              key={`items-${order.id}`}
+              order={order}
+              onClose={() => setEditingItems(false)}
+              onSaved={onUpdated}
+              onAuthError={onAuthError}
+            />
+          )}
         </>
       )}
     </AnimatePresence>
