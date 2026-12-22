@@ -15,11 +15,12 @@ export default function Account() {
 
   return (
     <div className="container-px max-w-5xl mx-auto py-10">
-      <div className="flex items-center gap-3 mb-6">
+      {/* Signed in, the green card says who they are; the heading stays for screen readers. */}
+      <div className={account.signedIn ? "sr-only" : "flex items-center gap-3 mb-6"}>
         <UserCircle size={28} className="text-ayur-green" />
         <div>
           <h1 className="text-2xl font-bold text-gray-800">My Account</h1>
-          <p className="text-sm text-gray-500">Your orders, addresses and help</p>
+          <p className="text-sm text-gray-500">Orders, payments, addresses and help</p>
         </div>
       </div>
       {!loaded ? (

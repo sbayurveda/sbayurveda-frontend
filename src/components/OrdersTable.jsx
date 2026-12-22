@@ -36,7 +36,7 @@ function isHaryana(state) {
   return s === "HR" || s === "HARYANA";
 }
 
-function InvoiceModal({ order, onClose }) {
+export function InvoiceModal({ order, onClose }) {
   if (!order) return null;
   const subtotal = order.items.reduce((sum, i) => sum + Number(i.total ?? i.price * i.qty), 0);
   const totalTax = Number(order.totalTax || 0);

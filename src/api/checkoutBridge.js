@@ -118,6 +118,8 @@ export async function getAccount() {
 export const sendLoginCode = (to) => postJson("/api/account/otp", { to });
 export const verifyLoginCode = (payload) => postJson("/api/account/verify", payload);
 export const signOut = () => postJson("/api/account/logout", {});
+// The payment page for a COD order in My Account, made when they tap Pay.
+export const accountPayLink = (orderId) => postJson(`/api/account/orders/${encodeURIComponent(orderId)}/pay`, {});
 
 // A mobile number typed at checkout, with the basket, so the server can send
 // one reminder if the order isn't finished. Never waits and never fails loudly.
