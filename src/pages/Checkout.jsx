@@ -164,6 +164,8 @@ export default function Checkout() {
     });
   }, [account]);
 
+  // Promotional email needs the customer's own yes, so this starts unticked.
+  const [offersOptIn, setOffersOptIn] = useState(false);
   const [payment, setPayment] = useState("online");
   const [placing, setPlacing] = useState(false);
   const [detectingLocation, setDetectingLocation] = useState(false);
@@ -318,6 +320,7 @@ export default function Checkout() {
       flatBuilding: form.flatBuilding, area: form.area, landmark: form.landmark,
       city: form.city, state: form.state,
       ...(forSomeoneElse ? { accountPhone: buyerPhone } : {}),
+      offersOptIn,
     };
     const cartItems = items.map((i) => ({ id: i.id, qty: i.qty }));
     const orderItemsForHistory = items.map((i) => ({ name: i.name, qty: i.qty, price: i.price }));
@@ -580,6 +583,15 @@ export default function Checkout() {
                     For your order confirmation{account.emailOn ? ", and you can sign in with it too" : ""}.
                   </p>
                 )}
+                <label className="mt-2 flex items-start gap-2 text-xs text-gray-600 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={offersOptIn}
+                    onChange={(e) => setOffersOptIn(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 shrink-0 rounded border-gray-300 accent-ayur-green"
+                  />
+                  <span>Email me offers and new arrivals from SB Ayurveda. You can unsubscribe anytime.</span>
+                </label>
               </div>
               {account.on && forSomeoneElse && payment === "cod" && (
                 <p className="sm:col-span-2 text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
