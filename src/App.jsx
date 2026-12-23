@@ -22,6 +22,7 @@ import PolicyPage from "./pages/PolicyPage";
 import Account from "./pages/Account";
 import TrackOrder from "./pages/TrackOrder";
 import NotFound from "./pages/NotFound";
+import EmailOffers from "./pages/EmailOffers";
 
 // Staff-only and never linked from the storefront, so it's split into its own
 // chunk — customers never download the admin dashboard or its xlsx tooling.
@@ -55,6 +56,7 @@ function StorefrontLayout() {
           <Route path="/checkout" element={<Checkout />} />
           <Route path="/account" element={<Account />} />
           <Route path="/track-order" element={<TrackOrder />} />
+          <Route path="/email-offers" element={<EmailOffers />} />
           <Route path="/policy/:policyId" element={<PolicyPage />} />
           <Route path="*" element={<NotFound />} />
         </Routes>

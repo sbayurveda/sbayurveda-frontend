@@ -153,3 +153,6 @@ export function countTogetherAdd() {
   if (!API_BASE) return;
   fetch(`${API_BASE}/api/bought-together/added`, { method: "POST", keepalive: true }).catch(() => {});
 }
+
+// The answer a past customer gives on /email-offers, from the link in our email.
+export const saveOffersConsent = (payload) => postJson("/api/offers/consent", payload);
