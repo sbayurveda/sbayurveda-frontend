@@ -46,11 +46,12 @@ describe("trackPurchase", () => {
 
 describe("Google Ads conversion", () => {
   beforeEach(() => { globalThis.localStorage = fakeStorage(); });
-  it("sends the Purchase conversion to the right account and label", () => {
+  it("is switched off: an order goes to Analytics only, never to Google Ads", () => {
     const calls = [];
     trackPurchase({ orderId: "9001", value: 500 }, (...a) => calls.push(a));
-    const conv = calls.find((c) => c[1] === "conversion");
-    expect(conv[2]).toMatchObject({ send_to: "AW-18030336066/XFUpCIn8nMQcEMKwxJVD", value: 500, currency: "INR", transaction_id: "9001" });
+    expect(calls.find((c) => c[1] === "conversion")).toBeUndefined();
+    expect(calls).toHaveLength(1);
+    expect(calls[0][2]).toMatchObject({ send_to: "G-5XL03BG0C7", transaction_id: "9001" });
   });
 });
 

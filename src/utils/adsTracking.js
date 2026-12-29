@@ -11,11 +11,12 @@
 export const GOOGLE_ADS_ID = "AW-18030336066";
 export const ANALYTICS_ID = "G-5XL03BG0C7";
 
-// The conversion label from Google Ads → Goals → Conversions → Purchase →
-// "Tag setup" → "Use Google tag" (the part after the slash in send_to,
-// e.g. AW-18030336066/AbC-D_efG). Until it is filled in, the generic
-// `purchase` event is still sent, but no Google Ads conversion is counted.
-export const PURCHASE_CONVERSION_LABEL = "XFUpCIn8nMQcEMKwxJVD";
+// Orders are not reported to Google Ads: the shop owner switched this off on
+// 29 Dec 2026. The purchase still goes to Google Analytics, addressed to it
+// alone, so the Google Ads tag on the page does not pick it up either. To
+// report orders to Google Ads again, put the Purchase conversion label back
+// here ("XFUpCIn8nMQcEMKwxJVD") from Google Ads → Goals → Conversions.
+export const PURCHASE_CONVERSION_LABEL = "";
 
 const SENT_KEY = "sba-ads-purchases-sent";
 
@@ -39,7 +40,8 @@ function markSent(orderId) {
 }
 
 /**
- * Report one completed order to Google Ads. Returns true if anything was sent.
+ * Report one completed order to Google Analytics (and to Google Ads only while
+ * a conversion label is set). Returns true if anything was sent.
  * `gtag` is injectable for tests; in the browser it is window.gtag.
  */
 export function trackPurchase({ orderId, value, items = [], payment } = {}, gtag = globalThis.window?.gtag) {
@@ -51,6 +53,7 @@ export function trackPurchase({ orderId, value, items = [], payment } = {}, gtag
     if (alreadySent(id)) return false;
 
     gtag("event", "purchase", {
+      send_to: ANALYTICS_ID,
       transaction_id: id,
       value: amount,
       currency: "INR",
