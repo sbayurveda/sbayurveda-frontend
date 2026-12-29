@@ -156,3 +156,5 @@ export function countTogetherAdd() {
 
 // The answer a past customer gives on /email-offers, from the link in our email.
 export const saveOffersConsent = (payload) => postJson("/api/offers/consent", payload);
+export const getReviewOrder = (o, t) => getJson(`/api/reviews/order?o=${encodeURIComponent(o)}&t=${encodeURIComponent(t)}`);
+export const saveReview = (payload) => postJson("/api/reviews", payload);

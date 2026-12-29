@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ShoppingBag, MapPin, Phone, Mail, LogOut, Package, ChevronRight, ChevronDown, Smartphone,
-  Loader2, ExternalLink, Pencil, FileText, RotateCcw, ShieldCheck, Truck, HelpCircle, UserCircle,
+  Loader2, ExternalLink, Pencil, FileText, RotateCcw, ShieldCheck, Truck, HelpCircle, UserCircle, Star,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { useStore } from "../context/store";
@@ -117,6 +117,15 @@ function OrderCard({ order, products, open, onToggle, onInvoice, onReorder }) {
         {hasStages(order.status) && <OrderStages status={order.status} />}
 
         {order.payOnline && <PayOnlineBox order={order} />}
+
+        {order.reviewUrl && (
+          <a
+            href={order.reviewUrl.replace(/^https?:\/\/[^/]+/, "")}
+            className="flex items-center justify-center gap-1.5 border border-amber-300 bg-amber-50 text-amber-800 rounded-lg py-2 text-sm font-semibold hover:bg-amber-100"
+          >
+            <Star size={15} className="fill-amber-400 text-amber-400" /> Rate your products
+          </a>
+        )}
 
         {open && (
           <div className="bg-gray-50 rounded-xl p-4 text-sm space-y-3">

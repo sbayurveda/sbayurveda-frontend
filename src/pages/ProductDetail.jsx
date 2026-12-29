@@ -21,7 +21,7 @@ import { useStore } from "../context/store";
 import ProductCard from "../components/ProductCard";
 import NotFound from "./NotFound";
 import ProductImageGallery from "../components/ProductImageGallery";
-import { testimonials } from "../data/testimonials";
+import ReviewList from "../components/reviews/ReviewList";
 import { getSocialProof } from "../utils/socialProof";
 import { getDeliveryEstimate } from "../utils/pincode";
 import { useJsonLd } from "../utils/useJsonLd";
@@ -190,12 +190,16 @@ export default function ProductDetail() {
           )}
 
           <div className="flex items-center gap-2 mb-3">
-            <span className="flex items-center gap-1 text-sm bg-green-50 text-green-700 px-2 py-0.5 rounded-full font-semibold">
-              <Star size={13} className="fill-green-600 text-green-600" /> {product.rating}
-            </span>
-            <span className="text-sm text-gray-500">
-              {product.reviews.toLocaleString("en-IN")} reviews
-            </span>
+            {product.reviews > 0 && (
+              <>
+                <span className="flex items-center gap-1 text-sm bg-green-50 text-green-700 px-2 py-0.5 rounded-full font-semibold">
+                  <Star size={13} className="fill-green-600 text-green-600" /> {product.rating}
+                </span>
+                <span className="text-sm text-gray-500">
+                  {product.reviews.toLocaleString("en-IN")} review{product.reviews === 1 ? "" : "s"}
+                </span>
+              </>
+            )}
             <span className="text-sm text-gray-400">· {product.packSize}</span>
           </div>
 
@@ -317,19 +321,10 @@ export default function ProductDetail() {
       {/* Reviews */}
       <div className="mt-12">
         <h2 className="text-xl font-bold text-gray-800 mb-4">Customer Reviews</h2>
-        <div className="grid sm:grid-cols-3 gap-4">
-          {testimonials.slice(0, 3).map((t) => (
-            <div key={t.name} className="bg-gray-50 rounded-xl p-4">
-              <div className="flex items-center gap-1 mb-1.5">
-                {Array.from({ length: 5 }).map((_, i) => (
-                  <Star key={i} size={13} className={i < t.rating ? "fill-amber-400 text-amber-400" : "fill-gray-200 text-gray-200"} />
-                ))}
-              </div>
-              <p className="text-sm text-gray-700 mb-2">"{t.text}"</p>
-              <span className="text-xs font-medium text-gray-600">{t.name}, {t.location}</span>
-            </div>
-          ))}
-        </div>
+        <ReviewList
+          productId={product.id}
+          emptyText="No reviews yet. Bought this from us? You can rate it from your order in My Account."
+        />
       </div>
 
       <BoughtTogether product={product} />

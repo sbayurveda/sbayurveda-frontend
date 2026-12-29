@@ -73,3 +73,25 @@ export async function fetchCategories() {
   const { data } = await getJson(`${WC_BASE}/products/categories?per_page=100`);
   return data;
 }
+
+// Real reviews from WooCommerce, newest first. `productId` is the WooCommerce
+// number or our "wc-123" form; leave it out for the latest across the shop.
+export function mapReview(r) {
+  const text = String(r.review || "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
+  return {
+    id: r.id,
+    rating: Number(r.rating) || 0,
+    text,
+    name: String(r.reviewer || "Customer").trim().split(/\s+/)[0],
+    verified: Boolean(r.verified),
+    date: String(r.date_created || "").slice(0, 10),
+    productName: r.product_name || "",
+  };
+}
+
+export async function fetchReviews({ productId, perPage = 20 } = {}) {
+  const id = productId ? String(productId).replace(/^wc-/, "") : "";
+  const q = id ? `product_id=${encodeURIComponent(id)}&` : "";
+  const { data } = await getJson(`${WC_BASE}/products/reviews?${q}per_page=${perPage}&orderby=date_gmt&order=desc`);
+  return (Array.isArray(data) ? data : []).map(mapReview);
+}
