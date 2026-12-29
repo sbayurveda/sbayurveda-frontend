@@ -78,7 +78,7 @@ export function mapWooProduct(raw) {
     ? descriptionHtml
     : `<p>${shortDescriptionText || `${name} by ${brand}.`}</p>`;
 
-  const healthConcerns = inferHealthConcerns(raw.name, raw.description, raw.short_description);
+  const healthConcerns = inferHealthConcerns(raw.name, raw.description, raw.short_description, raw.id);
 
   const discountPct = mrp > 0 ? Math.round(((mrp - price) / mrp) * 100) : 0;
   const savings = Math.max(mrp - price, 0);
