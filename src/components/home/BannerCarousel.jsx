@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { fetchBanners } from "../../api/banners";
+import { activeSeasonal } from "./seasonalBanners";
 
 // The banners shipped with the build. They are the fallback now, not the
 // source: the console serves the live set, and until that answers (or if it
@@ -24,9 +25,14 @@ const FALLBACK_SLIDES = [
   },
 ];
 
+function withSeasonal(slides) {
+  const seasonal = activeSeasonal();
+  return [...seasonal, ...slides.filter((s) => !seasonal.some((x) => x.src === s.src))];
+}
+
 export default function BannerCarousel() {
   const [index, setIndex] = useState(0);
-  const [slides, setSlides] = useState(FALLBACK_SLIDES);
+  const [slides, setSlides] = useState(() => withSeasonal(FALLBACK_SLIDES));
 
   // Whoever runs the shop changes these from the console. Failing quietly back
   // to the built-in set matters more than showing the newest banner: a
@@ -36,7 +42,7 @@ export default function BannerCarousel() {
     fetchBanners()
       .then((live) => {
         if (!cancelled && live.length) {
-          setSlides(live);
+          setSlides(withSeasonal(live));
           setIndex(0);
         }
       })
